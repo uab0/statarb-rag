@@ -1,4 +1,14 @@
-.env
-venv
+# Database
+docker/pgdata/
 
-docs
+# Environment
+.env
+.venv/
+venv/
+
+# Python
+__pycache__/
+*.pyc
+
+# Project docs (local reference only)
+docs/
