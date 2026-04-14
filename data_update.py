@@ -29,6 +29,25 @@ def compute_md5(filepath: Path) -> str:
 
 
 # ============================================================
+# 檔案清理：移除雜訊與 RST/Sphinx 殘留物
+# ============================================================
+
+def clean_markdown(text: str) -> str:
+    """清理多餘的 URL、與通用 Markdown 雜訊，提升 Embedding 向量純度"""
+    # 1. 移除超長網址 (避免單一網址佔用 100 多個字元，稀釋 Chunk 語意)
+    text = re.sub(r"https?://[^\s<>\"'>]+", "", text)
+    
+    # 2. 把連續多個空行壓平成最多兩個空行 (清理多餘空白)
+    text = re.sub(r"\n{3,}", "\n\n", text)
+    
+    # 3. 清除每行頭尾的無效空白字元，但保留必要的換行
+    lines = [line.strip() for line in text.split("\n")]
+    text = "\n".join(lines)
+    
+    return text.strip()
+
+
+# ============================================================
 # 檔案讀取：各格式轉為 Markdown 文字
 # ============================================================
 
@@ -55,21 +74,19 @@ def read_pdf(filepath: Path) -> str:
     return md_text
 
 
-def read_md(filepath: Path) -> str:
-    """Markdown → 直接讀取"""
+def read_markdown(filepath: Path) -> str:
     return filepath.read_text(encoding="utf-8")
 
 
-def read_txt(filepath: Path) -> str:
-    """純文字 → 直接讀取"""
+def read_text(filepath: Path) -> str:
     return filepath.read_text(encoding="utf-8")
 
 
 # 支援的格式與對應的讀取函式
 READERS = {
     ".pdf": read_pdf,
-    ".md": read_md,
-    ".txt": read_txt,
+    ".md": read_markdown,
+    ".txt": read_text,
 }
 
 
@@ -79,8 +96,8 @@ READERS = {
 
 # Chunking 參數（chunk_size=300 符合 W6 課程建議 150-300 字元的上界，
 # 且不超過 paraphrase-multilingual-MiniLM-L12-v2 的 max_seq_length）
-CHUNK_SIZE = 300
-CHUNK_OVERLAP = 60
+CHUNK_SIZE = 400
+CHUNK_OVERLAP = 80
 
 
 def chunk_text(text: str) -> list[dict]:
@@ -152,8 +169,22 @@ def get_connection(conn_str: str):
         sys.exit(1)
 
 
+def extract_category(text: str, source: str, h1: str, h2: str) -> str:
+    """Metadata Enrichment: 根據文字與標題內容，為 chunk 自動標上財金領域分類標籤"""
+    combined = f"{text} {source} {h1} {h2}".lower()
+    
+    # 關鍵字判定規則 (Risk > Signal > Theory > General)
+    if any(k in combined for k in ["risk", "風險", "drawdown", "stop-loss", "停損", "exposure", "var", "volatility"]):
+        return "Risk"
+    if any(k in combined for k in ["signal", "訊號", "threshold", "門檻", "z-score", "進場", "出場", "trade", "strategy"]):
+        return "Signal"
+    if any(k in combined for k in ["theory", "理論", "cointegration", "協整", "ornstein-uhlenbeck", "model", "process", "mean reversion"]):
+        return "Theory"
+    return "General"
+
+
 def init_db(conn):
-    """建立 rag_chunks 表格與 HNSW 向量索引"""
+    """建立 rag_chunks 表格、向量索引與 全文檢索 (FTS) 索引"""
     with conn.cursor() as cur:
         cur.execute(
             f"""
@@ -166,7 +197,8 @@ def init_db(conn):
                 chunk_index INTEGER,
                 header_1 TEXT DEFAULT '',
                 header_2 TEXT DEFAULT '',
-                header_3 TEXT DEFAULT ''
+                header_3 TEXT DEFAULT '',
+                category TEXT DEFAULT 'General'
             );
             """
         )
@@ -175,6 +207,26 @@ def init_db(conn):
             f"""
             CREATE INDEX IF NOT EXISTS idx_{TABLE_NAME}_embedding
             ON {TABLE_NAME} USING hnsw (embedding vector_cosine_ops);
+            """
+        )
+        # 新增 category 分類欄位與 FTS (Full-Text Search) 隱藏欄位
+        cur.execute(
+            f"""
+            ALTER TABLE {TABLE_NAME}
+            ADD COLUMN IF NOT EXISTS category TEXT DEFAULT 'General';
+            """
+        )
+        cur.execute(
+            f"""
+            ALTER TABLE {TABLE_NAME}
+            ADD COLUMN IF NOT EXISTS fts_vector tsvector
+            GENERATED ALWAYS AS (to_tsvector('simple', content)) STORED;
+            """
+        )
+        cur.execute(
+            f"""
+            CREATE INDEX IF NOT EXISTS idx_{TABLE_NAME}_fts
+            ON {TABLE_NAME} USING GIN (fts_vector);
             """
         )
     conn.commit()
@@ -209,16 +261,17 @@ def insert_chunks(conn, chunks: list[dict], embeddings: list):
                 chunk["header_1"],
                 chunk["header_2"],
                 chunk["header_3"],
+                chunk.get("category", "General"),
             )
             for chunk, emb in zip(chunks, embeddings)
         ]
         execute_values(
             cur,
             f"""INSERT INTO {TABLE_NAME}
-                (content, embedding, source, source_hash, chunk_index, header_1, header_2, header_3)
+                (content, embedding, source, source_hash, chunk_index, header_1, header_2, header_3, category)
                 VALUES %s""",
             values,
-            template="(%s, %s::vector, %s, %s, %s, %s, %s, %s)",
+            template="(%s, %s::vector, %s, %s, %s, %s, %s, %s, %s)",
         )
     conn.commit()
 
@@ -318,6 +371,8 @@ def main():
 
         try:
             text = reader(filepath)
+            # 清理文字雜訊
+            text = clean_markdown(text)
         except Exception as e:
             print(f"    ❌ 讀取失敗：{e}")
             continue
@@ -336,11 +391,17 @@ def main():
             print(f"    ⚠️ {filename} 切割後無有效 chunk，跳過。")
             continue
 
-        # 加入 metadata
+        # 加入 metadata (含 Category 抽取)
         for i, chunk in enumerate(chunks):
             chunk["source"] = filename
             chunk["source_hash"] = file_hash
             chunk["chunk_index"] = i
+            chunk["category"] = extract_category(
+                chunk["content"], 
+                filename, 
+                chunk.get("header_1", ""), 
+                chunk.get("header_2", "")
+            )
 
         # Step 4: Embedding
         contents = [c["content"] for c in chunks]

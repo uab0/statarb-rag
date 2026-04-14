@@ -1,192 +1,192 @@
-# Advanced Statistical Arbitrage with Reinforcement Learning 
+# Advanced Statistical Arbitrage with Reinforcement Learning
 
-# Boming Ning _[†]_[,][∗] and Kiseop Lee _[†]_ 
+# Boming Ning _[†]_[,][∗] and Kiseop Lee _[†]_
 
-> _†_ Department of Statistics, Purdue University 
+> _†_ Department of Statistics, Purdue University
 
-March 20, 2024 
+March 20, 2024
 
-## **Abstract** 
+## **Abstract**
 
-Statistical arbitrage is a prevalent trading strategy which takes advantage of mean reverse property of spread of paired stocks. Studies on this strategy often rely heavily on model assumption. In this study, we introduce an innovative model-free and reinforcement learning based framework for statistical arbitrage. For the construction of mean reversion spreads, we establish an empirical reversion time metric and optimize asset coefficients by minimizing this empirical mean reversion time. In the trading phase, we employ a reinforcement learning framework to identify the optimal mean reversion strategy. Diverging from traditional mean reversion strategies that primarily focus on price deviations from a long-term mean, our methodology creatively constructs the state space to encapsulate the recent trends in price movements. Additionally, the reward function is carefully tailored to reflect the unique characteristics of mean reversion trading. 
+Statistical arbitrage is a prevalent trading strategy which takes advantage of mean reverse property of spread of paired stocks. Studies on this strategy often rely heavily on model assumption. In this study, we introduce an innovative model-free and reinforcement learning based framework for statistical arbitrage. For the construction of mean reversion spreads, we establish an empirical reversion time metric and optimize asset coefficients by minimizing this empirical mean reversion time. In the trading phase, we employ a reinforcement learning framework to identify the optimal mean reversion strategy. Diverging from traditional mean reversion strategies that primarily focus on price deviations from a long-term mean, our methodology creatively constructs the state space to encapsulate the recent trends in price movements. Additionally, the reward function is carefully tailored to reflect the unique characteristics of mean reversion trading.
 
-_**Keywords—**_ Statistical Arbitrage, Mean Reversion Trading, Empirical Mean Reversion Time, Reinforcement Learning 
+_**Keywords—**_ Statistical Arbitrage, Mean Reversion Trading, Empirical Mean Reversion Time, Reinforcement Learning
 
-**JEL:** C14, C61 
+**JEL:** C14, C61
 
-## **1 Introduction** 
+## **1 Introduction**
 
-Statistical arbitrage, also known as mean reversion trading or pairs trading, is an important trading strategy in the financial markets. The essence of statistical arbitrage lies in creating spreads or portfolios from the market that exhibit mean-reverting characteristics, thereby unlocking opportunities for profit. For instance, if the price of a spread falls below its long-term mean, a trader might take a long position and then wait until its price correction, aiming to profit from this adjustment. 
+Statistical arbitrage, also known as mean reversion trading or pairs trading, is an important trading strategy in the financial markets. The essence of statistical arbitrage lies in creating spreads or portfolios from the market that exhibit mean-reverting characteristics, thereby unlocking opportunities for profit. For instance, if the price of a spread falls below its long-term mean, a trader might take a long position and then wait until its price correction, aiming to profit from this adjustment.
 
-The approach to statistical arbitrage unfolds in three distinct steps: First, it entails the identification of two or more securities that have shown a historical pattern of moving together. Next, a mean-reverting spread is formulated from these correlated securities. The final step involves taking a position when the spread deviates from its long-term mean, leveraging the anticipated return to equilibrium to generate profits. Therefore, mean reversion trading is divided into three main elements: (1) the identification of securities with co-movements, (2) the construction of mean-reverting spreads, and (3) the development of a trading strategy based on these mean-reverting spreads. The first two components are referred to as the formation phase, while the third is considered the trading phase. 
+The approach to statistical arbitrage unfolds in three distinct steps: First, it entails the identification of two or more securities that have shown a historical pattern of moving together. Next, a mean-reverting spread is formulated from these correlated securities. The final step involves taking a position when the spread deviates from its long-term mean, leveraging the anticipated return to equilibrium to generate profits. Therefore, mean reversion trading is divided into three main elements: (1) the identification of securities with co-movements, (2) the construction of mean-reverting spreads, and (3) the development of a trading strategy based on these mean-reverting spreads. The first two components are referred to as the formation phase, while the third is considered the trading phase.
 
-The initial step in statistical arbitrage strategy is the identification of similar securities. Traditional methods predominantly utilize distance metrics, as highlighted by Gatev et al. (2006), where pairs are formed by selecting the securities that minimizes the sum of squared deviations (SSD) between their normalized price series. This principle of pair selection can be extended to encompass pairs of representative stocks and ETFs within specific sectors (Gatev et al. (2006), Avellaneda and Lee (2010), Montana and Triantafyllopoulos (2011), Leung and Li (2016)), as well as physical commodities and their corresponding stocks/ETFs (Kanamura et al. (2010)) and entities within the cryptocurrency market (Leung and Nguyen (2019)). These references highlight the adaptability and efficacy of statistical arbitrage strategies across a broad spectrum of markets. In our study, we select ten representative pairs from various sectors within the US market to construct the mean reversion portfolios. 
+The initial step in statistical arbitrage strategy is the identification of similar securities. Traditional methods predominantly utilize distance metrics, as highlighted by Gatev et al. (2006), where pairs are formed by selecting the securities that minimizes the sum of squared deviations (SSD) between their normalized price series. This principle of pair selection can be extended to encompass pairs of representative stocks and ETFs within specific sectors (Gatev et al. (2006), Avellaneda and Lee (2010), Montana and Triantafyllopoulos (2011), Leung and Li (2016)), as well as physical commodities and their corresponding stocks/ETFs (Kanamura et al. (2010)) and entities within the cryptocurrency market (Leung and Nguyen (2019)). These references highlight the adaptability and efficacy of statistical arbitrage strategies across a broad spectrum of markets. In our study, we select ten representative pairs from various sectors within the US market to construct the mean reversion portfolios.
 
-> ∗Corresponding author. Email: ningb@purdue.edu 
+> ∗Corresponding author. Email: ningb@purdue.edu
 
-1 
+1
 
-After identifying groups of similar stocks, the next step involves constructing an statistical arbitrage portfolio or spread with mean-reverting property. A foundational approach, as suggested by Gatev et al. (2006), involves taking a long position in one security of the pair and a short position in the other, that is, trading on the spread _S_ 1 _− S_ 2 for two similar stocks _S_ 1 and _S_ 2. Although straightforward, this method often cannot create an optimal portfolio that exhibits high mean-reverting characteristics. A more sophisticated strategy frequently used is Ornstein–Uhlenbeck (OU) mean reversion trading (Leung and Li (2016)). For a pair of similar stocks _S_ 1 and _S_ 2, the goal is to find a coefficient _B_ such that the spread _S_ 1 _− B · S_ 2 mimics an OU process as closely as possible, with _B_ typically determined through maximum likelihood estimation based on the OU process distribution. However, the real-world application of this strategy faces challenges due to the fact that financial markets may not always align with the assumptions of the Ornstein–Uhlenbeck process, which can compromise the effectiveness of strategies based on this model. 
+After identifying groups of similar stocks, the next step involves constructing an statistical arbitrage portfolio or spread with mean-reverting property. A foundational approach, as suggested by Gatev et al. (2006), involves taking a long position in one security of the pair and a short position in the other, that is, trading on the spread _S_ 1 _− S_ 2 for two similar stocks _S_ 1 and _S_ 2. Although straightforward, this method often cannot create an optimal portfolio that exhibits high mean-reverting characteristics. A more sophisticated strategy frequently used is Ornstein–Uhlenbeck (OU) mean reversion trading (Leung and Li (2016)). For a pair of similar stocks _S_ 1 and _S_ 2, the goal is to find a coefficient _B_ such that the spread _S_ 1 _− B · S_ 2 mimics an OU process as closely as possible, with _B_ typically determined through maximum likelihood estimation based on the OU process distribution. However, the real-world application of this strategy faces challenges due to the fact that financial markets may not always align with the assumptions of the Ornstein–Uhlenbeck process, which can compromise the effectiveness of strategies based on this model.
 
-To overcome the limitations inherent in these assumption-dependent methods, we introduce a novel approach that utilizes the proposed empirical mean reversion time of any time series as a measure of reversion speed. This allows for the construction of a mean reversion spread without relying on any theoretical assumptions. By employing a grid search method, we can systematically explore different combinations to identify an optimal spread that possesses the least empirical mean reversion time. This technique offers a more flexible and potentially more robust framework for arbitrage portfolio construction. 
+To overcome the limitations inherent in these assumption-dependent methods, we introduce a novel approach that utilizes the proposed empirical mean reversion time of any time series as a measure of reversion speed. This allows for the construction of a mean reversion spread without relying on any theoretical assumptions. By employing a grid search method, we can systematically explore different combinations to identify an optimal spread that possesses the least empirical mean reversion time. This technique offers a more flexible and potentially more robust framework for arbitrage portfolio construction.
 
-The final phase of statistical arbitrage involves formulating a trading strategy based on the constructed mean-reverting spread. Traditional strategies heavily rely on model parameter estimations. For instance, Gatev et al.(2006) initiate a trade when a spread’s price deviation exceeds two historical standard deviations from the mean, calculated during the pair formation phase, and exit the trade upon the next convergence of prices to the historical mean. In the context of Ornstein-Uhlenbeck (OU) mean reversion trading, parameter estimations for the long-term mean and volatility of the OU model are typically employed to define trading criteria (Leung and Li (2015), Leung and Li (2016)). These estimations depend on historical data from the formation period, with an underlying assumption that parameters remain constant in the following trading phase—an assumption that may not hold due to market fluctuations. Additionally, the selection of hyper-parameters significantly impacts trading performance, yet a robust method for the optimal hyper-parameters selection remains absent. For example, the determination of an appropriate threshold for price deviation from the mean lacks a clear consensus. 
+The final phase of statistical arbitrage involves formulating a trading strategy based on the constructed mean-reverting spread. Traditional strategies heavily rely on model parameter estimations. For instance, Gatev et al.(2006) initiate a trade when a spread’s price deviation exceeds two historical standard deviations from the mean, calculated during the pair formation phase, and exit the trade upon the next convergence of prices to the historical mean. In the context of Ornstein-Uhlenbeck (OU) mean reversion trading, parameter estimations for the long-term mean and volatility of the OU model are typically employed to define trading criteria (Leung and Li (2015), Leung and Li (2016)). These estimations depend on historical data from the formation period, with an underlying assumption that parameters remain constant in the following trading phase—an assumption that may not hold due to market fluctuations. Additionally, the selection of hyper-parameters significantly impacts trading performance, yet a robust method for the optimal hyper-parameters selection remains absent. For example, the determination of an appropriate threshold for price deviation from the mean lacks a clear consensus.
 
-To address these challenges, we introduce a reinforcement learning (RL) algorithm designed to dynamically optimize trading decisions over time, replacing the need for predefined rules. This approach models the task within a reinforcement learning framework, aimed at enabling agents to take actions that maximize cumulative rewards in an environment. We design the state space to capture the recent movements of the spread price, thus moving away from a dependence on historical mean and standard deviation estimates. This approach enables the agent to make informed decisions about future actions by leveraging insights into current market trends, rather than depending on parameter estimations from the formation period. We get the rid of the hyper-parameters choice at the same time. Simultaneously, we remove the necessity for hyper-parameter selection by not incorporating universal hyper-parameters, such as thresholds, which can significantly impact trading performance. This approach streamlines the trading process, focusing on dynamic adaptation without the constraints of fixed parameters. 
+To address these challenges, we introduce a reinforcement learning (RL) algorithm designed to dynamically optimize trading decisions over time, replacing the need for predefined rules. This approach models the task within a reinforcement learning framework, aimed at enabling agents to take actions that maximize cumulative rewards in an environment. We design the state space to capture the recent movements of the spread price, thus moving away from a dependence on historical mean and standard deviation estimates. This approach enables the agent to make informed decisions about future actions by leveraging insights into current market trends, rather than depending on parameter estimations from the formation period. We get the rid of the hyper-parameters choice at the same time. Simultaneously, we remove the necessity for hyper-parameter selection by not incorporating universal hyper-parameters, such as thresholds, which can significantly impact trading performance. This approach streamlines the trading process, focusing on dynamic adaptation without the constraints of fixed parameters.
 
-The structure of the paper is organized as follows. Section 2 provides an overview of related research in the field. Section 3 details the definition of empirical reversion time for spreads and outlines the methodology for identifying optimal asset coefficients by minimizing mean reversion time. Section 4 presents a reinforcement learning framework designed for the development of optimal trading strategies. Experimental results, based on simulated data and real-world applications in the US stock market, are discussed in Section 5. Finally, Section 6 offers conclusions and outlines future research directions. 
+The structure of the paper is organized as follows. Section 2 provides an overview of related research in the field. Section 3 details the definition of empirical reversion time for spreads and outlines the methodology for identifying optimal asset coefficients by minimizing mean reversion time. Section 4 presents a reinforcement learning framework designed for the development of optimal trading strategies. Experimental results, based on simulated data and real-world applications in the US stock market, are discussed in Section 5. Finally, Section 6 offers conclusions and outlines future research directions.
 
-## **2 Related Research** 
+## **2 Related Research**
 
-The seminal work by Gatev et al. (2006) marks a cornerstone in the study of pairs trading, a strategy predicated on the mean reversion principle. By employing what is now known as the Distance Method (DM), they analyzed CRSP stocks from 1962 to 2002, identifying trading opportunities when the price 
+The seminal work by Gatev et al. (2006) marks a cornerstone in the study of pairs trading, a strategy predicated on the mean reversion principle. By employing what is now known as the Distance Method (DM), they analyzed CRSP stocks from 1962 to 2002, identifying trading opportunities when the price
 
-2 
+2
 
-of asset pairs deviated beyond two historical standard deviations and closing positions upon price convergence. This approach yielded an excess return of 1.3 % for the top 5 pairs and 1.4% for the top 20 pairs. Building on this, Do and Faff (2012) further examined the viability of pairs trading considering transaction costs. Their findings enhance the understanding of pairs trading’s practical application, demonstrating its feasibility even when accounting for trading expenses. 
+of asset pairs deviated beyond two historical standard deviations and closing positions upon price convergence. This approach yielded an excess return of 1.3 % for the top 5 pairs and 1.4% for the top 20 pairs. Building on this, Do and Faff (2012) further examined the viability of pairs trading considering transaction costs. Their findings enhance the understanding of pairs trading’s practical application, demonstrating its feasibility even when accounting for trading expenses.
 
-Beyond the Distance Method, the stochastic spread method emerges as a significant alternative for mean reversion trading, utilizing stochastic processes to analyze the mean-reverting nature of spreads. This approach involves constructing spreads and generating trading signals based on the analysis of parameters within the chosen stochastic model. Elliott et al. (2005) were pioneers in this area, introducing a Gaussian Markov chain model to capture the mean-reverting dynamics of spreads. They leveraged model estimates against observed spread data for trading decisions, laying the groundwork for further exploration. Building on this, Do et al. (2006) expanded the concept with a generalized stochastic residual spread method, aimed at modeling relative mispricing more comprehensively. Their approach broadened the stochastic spread methodology’s applicability in mean reversion trading. Further enriching this field, the extensive work by Leung and Li (2016) delves into optimal mean reversion trading strategies based on various stochastic models. Covering models such as the Ornstein-Uhlenbeck, Exponential OU, and CIR, this research illuminates the versatility and effectiveness of stochastic models in optimizing trading strategies. This progression of work significantly advances our understanding of mean reversion trading by demonstrating the potential of diverse stochastic approaches. 
+Beyond the Distance Method, the stochastic spread method emerges as a significant alternative for mean reversion trading, utilizing stochastic processes to analyze the mean-reverting nature of spreads. This approach involves constructing spreads and generating trading signals based on the analysis of parameters within the chosen stochastic model. Elliott et al. (2005) were pioneers in this area, introducing a Gaussian Markov chain model to capture the mean-reverting dynamics of spreads. They leveraged model estimates against observed spread data for trading decisions, laying the groundwork for further exploration. Building on this, Do et al. (2006) expanded the concept with a generalized stochastic residual spread method, aimed at modeling relative mispricing more comprehensively. Their approach broadened the stochastic spread methodology’s applicability in mean reversion trading. Further enriching this field, the extensive work by Leung and Li (2016) delves into optimal mean reversion trading strategies based on various stochastic models. Covering models such as the Ornstein-Uhlenbeck, Exponential OU, and CIR, this research illuminates the versatility and effectiveness of stochastic models in optimizing trading strategies. This progression of work significantly advances our understanding of mean reversion trading by demonstrating the potential of diverse stochastic approaches.
 
-Cointegration tests stand as a critical alternative method for mean reversion trading strategies. Leveraging the foundational error correction model introduced by Engle and Granger (1987), Vidyamurthy (2004) outlines a cointegration framework that has become essential in pairs trading analysis. This methodology is advanced by Galenko et al. (2012), who develops active trading strategies for ETFs, utilizing cointegration to exploit trading opportunities within exchange-traded funds. Furthermore, Huck and Afawubo (2015) conducts a comparative analysis, examining the performance of the Distance Method against cointegration-based strategies within the S&P 500, clarifying the relative merits of these methodologies in the context of mean reversion trading. Demonstrating the method’s extensive applicability, Leung and Nguyen (2019) crafts cointegrated cryptocurrency portfolios using both the Engle-Granger two-step approach and the Johansen cointegration test, highlighting cointegration’s adaptability across different asset classes. 
+Cointegration tests stand as a critical alternative method for mean reversion trading strategies. Leveraging the foundational error correction model introduced by Engle and Granger (1987), Vidyamurthy (2004) outlines a cointegration framework that has become essential in pairs trading analysis. This methodology is advanced by Galenko et al. (2012), who develops active trading strategies for ETFs, utilizing cointegration to exploit trading opportunities within exchange-traded funds. Furthermore, Huck and Afawubo (2015) conducts a comparative analysis, examining the performance of the Distance Method against cointegration-based strategies within the S&P 500, clarifying the relative merits of these methodologies in the context of mean reversion trading. Demonstrating the method’s extensive applicability, Leung and Nguyen (2019) crafts cointegrated cryptocurrency portfolios using both the Engle-Granger two-step approach and the Johansen cointegration test, highlighting cointegration’s adaptability across different asset classes.
 
-In recent years, the landscape of mean reversion trading has been enriched by a variety of innovative methods. Among these, the use of copulas has gained attention for its ability to model the dependence between asset pairs, as evidenced by the work of Liew and Wu (2013) and Xie et al. (2016). Additionally, an optimization approach has been explored by Zhang et al. (2020), who seek to construct sparse portfolios with mean-reverting price behaviors from multiple assets. Machine learning techniques have also emerged as a powerful tool in this domain. With contributions from Guijarro-Ordonez et al. (2021), Sarmento and Horta (2020), and Chang et al. (2021), machine learning algorithms have been demonstrated to be able to uncover complex statistical patterns and relationships among assets. These developments signal a period of significant innovation in statistical arbitrage, providing traders and researchers with an expanded toolkit for strategy development and implementation. 
+In recent years, the landscape of mean reversion trading has been enriched by a variety of innovative methods. Among these, the use of copulas has gained attention for its ability to model the dependence between asset pairs, as evidenced by the work of Liew and Wu (2013) and Xie et al. (2016). Additionally, an optimization approach has been explored by Zhang et al. (2020), who seek to construct sparse portfolios with mean-reverting price behaviors from multiple assets. Machine learning techniques have also emerged as a powerful tool in this domain. With contributions from Guijarro-Ordonez et al. (2021), Sarmento and Horta (2020), and Chang et al. (2021), machine learning algorithms have been demonstrated to be able to uncover complex statistical patterns and relationships among assets. These developments signal a period of significant innovation in statistical arbitrage, providing traders and researchers with an expanded toolkit for strategy development and implementation.
 
-## **3 Empirical Mean Reversion Time: Spread Construction** 
+## **3 Empirical Mean Reversion Time: Spread Construction**
 
-Once we identify groups of similar stocks, we need to form an arbitrage portfolio with mean reversion property. In the traditional OU pairs trading, for two similar stocks _S_ 1 and _S_ 2, we choose _B_ such that the spread _S_ 1 _− BS_ 2 follows an OU process as closely as possible. A reasonable way to find _B_ is to use the maximum likelihood estimator, using the distribution of the OU process. However, since we do not have a model assumption, we cannot use MLE anymore. 
+Once we identify groups of similar stocks, we need to form an arbitrage portfolio with mean reversion property. In the traditional OU pairs trading, for two similar stocks _S_ 1 and _S_ 2, we choose _B_ such that the spread _S_ 1 _− BS_ 2 follows an OU process as closely as possible. A reasonable way to find _B_ is to use the maximum likelihood estimator, using the distribution of the OU process. However, since we do not have a model assumption, we cannot use MLE anymore.
 
-We extend paired trading to a multi-asset portfolio. In other words, given _n_ similar stocks _Si, i_ = 1 _,_ 2 _, ..., n_ , we form a spread _X_ =[�] _[n] i_ =1 _[a][i][S][i][.]_[Our][goal][is][to][find][a][portfolio][(] _[a]_[1] _[, a]_[2] _[, ..., a][n]_[)][such][that][the] spread _Y_ has a mean reverting property as much as possible. 
+We extend paired trading to a multi-asset portfolio. In other words, given _n_ similar stocks _Si, i_ = 1 _,_ 2 _, ..., n_ , we form a spread _X_ =[�] _[n] i_ =1 _[a][i][S][i][.]_[Our][goal][is][to][find][a][portfolio][(] _[a]_[1] _[, a]_[2] _[, ..., a][n]_[)][such][that][the] spread _Y_ has a mean reverting property as much as possible.
 
-Let us consider a popular OU process 
+Let us consider a popular OU process
 
-_dXt_ = _µ_ ( _θ − Xt_ ) _dt_ + _σdWt,_ 
+_dXt_ = _µ_ ( _θ − Xt_ ) _dt_ + _σdWt,_
 
-where _Wt_ is a standard Brownian motion. An empirical result shows that _µ_ has the biggest impact on the profit among three parameters _µ, θ_ and _σ_ . In general, a larger _µ_ gives higher return. Intuitively, 
+where _Wt_ is a standard Brownian motion. An empirical result shows that _µ_ has the biggest impact on the profit among three parameters _µ, θ_ and _σ_ . In general, a larger _µ_ gives higher return. Intuitively,
 
-3 
+3
 
-it should be the case, since a larger _µ_ implies a faster mean reversion. Therefore, a trader can make a quick profit by taking advantage of the deviation from the mean. 
+it should be the case, since a larger _µ_ implies a faster mean reversion. Therefore, a trader can make a quick profit by taking advantage of the deviation from the mean.
 
-Therefore, we want to make the spread _X_ =[�] _[n] i_ =1 _[a][i][S][i]_[to][have][a][faster][mean][reversion][property.] Consider a trading strategy to buy at _Xt_ = _θ − a_ and sell later at _Xt_ = _θ_ for _a >_ 0 and a given long-term mean _θ_ . Define the stopping time 
+Therefore, we want to make the spread _X_ =[�] _[n] i_ =1 _[a][i][S][i]_[to][have][a][faster][mean][reversion][property.] Consider a trading strategy to buy at _Xt_ = _θ − a_ and sell later at _Xt_ = _θ_ for _a >_ 0 and a given long-term mean _θ_ . Define the stopping time
 
-A faster mean reversion corresponds to a smaller _τt_ . Based on this logic, it is natural to define our arbitrage portfolio selection problem as follows. 
+A faster mean reversion corresponds to a smaller _τt_ . Based on this logic, it is natural to define our arbitrage portfolio selection problem as follows.
 
-_At time t, consider the training time interval_ [ _t − h, t_ ] _. Find the optimal portfolio_ ( _a_ 1 _, a_ 2 _, ..., an_ ) _which minimizes the sample mean of τ ’s in this interval, given Y_[¯] = _θ and S_[2] ( _Y_ ) _< M for a constant M._ 
+_At time t, consider the training time interval_ [ _t − h, t_ ] _. Find the optimal portfolio_ ( _a_ 1 _, a_ 2 _, ..., an_ ) _which minimizes the sample mean of τ ’s in this interval, given Y_[¯] = _θ and S_[2] ( _Y_ ) _< M for a constant M._
 
-The reason we impose the upper bound _M_ on the sample variance is because of the constraint of the initial wealth and to prevent a large leverage, which makes the portfolio unstable. 
+The reason we impose the upper bound _M_ on the sample variance is because of the constraint of the initial wealth and to prevent a large leverage, which makes the portfolio unstable.
 
-## **3.1 Empirical Mean Reversion Time** 
+## **3.1 Empirical Mean Reversion Time**
 
-In this part, we introduce the conception of empirical mean reversion time based on the idea above. 
+In this part, we introduce the conception of empirical mean reversion time based on the idea above.
 
-Inspired by Fink and Gandhi (2007), we firstly define the important extremes of time series. Let _s_ be the sample standard deviation of a time series _Xt_ , where _t ∈_ [0 _, T_ ]. In real market, we can only get the discrete data points. So we assume a time series ( _X_ 1 _, · · · , Xn_ ). Let _C_ be a positive constant. A point _Xm_ is an important minimum of the time series if there are indices _i_ and _j_ , where _i ≤ m ≤ j_ , such that 
+Inspired by Fink and Gandhi (2007), we firstly define the important extremes of time series. Let _s_ be the sample standard deviation of a time series _Xt_ , where _t ∈_ [0 _, T_ ]. In real market, we can only get the discrete data points. So we assume a time series ( _X_ 1 _, · · · , Xn_ ). Let _C_ be a positive constant. A point _Xm_ is an important minimum of the time series if there are indices _i_ and _j_ , where _i ≤ m ≤ j_ , such that
 
-- _Xm_ is the minimum among _Xi, · · · , Xj_ ; 
+- _Xm_ is the minimum among _Xi, · · · , Xj_ ;
 
-- _Xi − Xm ≥ C · s_ and _Xj − Xm ≥ C · s_ . 
+- _Xi − Xm ≥ C · s_ and _Xj − Xm ≥ C · s_ .
 
-Intuitively, _Xm_ is the minimal value of some segment _Xi, · · · , Xj_ , and the endpoint values of this segment are much larger than _Xm_ . Similarly, _Xm_ is an important maximum if there are indices _i_ and _j_ , where _i ≤ m ≤ j_ , such that 
+Intuitively, _Xm_ is the minimal value of some segment _Xi, · · · , Xj_ , and the endpoint values of this segment are much larger than _Xm_ . Similarly, _Xm_ is an important maximum if there are indices _i_ and _j_ , where _i ≤ m ≤ j_ , such that
 
-- _Xm_ is the maximum among _Xi, · · · , Xj_ ; 
+- _Xm_ is the maximum among _Xi, · · · , Xj_ ;
 
-- _Xm − Xi ≥ C · s_ and _Xm − Xj ≥ C · s_ . 
+- _Xm − Xi ≥ C · s_ and _Xm − Xj ≥ C · s_ .
 
-Drawing on the conceptual framework introduced by Equation (1), our objective is to propose an empirical mean reversion time that quantifies the duration required for the spread to revert to its long-term mean, starting from the maximum deviation observed. It enables us to infer the optimal coefficients for securities by minimizing the spread’s empirical reversion time. We now proceed to construct a sequence of time moments _{τi}[N] i_ =0[,][derived][recursively][from][the] significant local extremes within the actual asset price process. More precisely, we define the initial time moment as 
+Drawing on the conceptual framework introduced by Equation (1), our objective is to propose an empirical mean reversion time that quantifies the duration required for the spread to revert to its long-term mean, starting from the maximum deviation observed. It enables us to infer the optimal coefficients for securities by minimizing the spread’s empirical reversion time. We now proceed to construct a sequence of time moments _{τi}[N] i_ =0[,][derived][recursively][from][the] significant local extremes within the actual asset price process. More precisely, we define the initial time moment as
 
-Subsequently, _τ_ 2 is identified as the first instance when the series crosses the sample mean _θ_[ˆ] , defined by 
+Subsequently, _τ_ 2 is identified as the first instance when the series crosses the sample mean _θ_[ˆ] , defined by
 
-Recursively, _τ_ 3 is the first local extreme following _τ_ 2, and _τ_ 4 is the first crossing of the long-term mean after _τ_ 3, and so on. Thus, all odd-numbered time moments _{τn}n_ =1 _,_ 3 _,_ 5 _,···_ correspond to local extremes and are defined as 
+Recursively, _τ_ 3 is the first local extreme following _τ_ 2, and _τ_ 4 is the first crossing of the long-term mean after _τ_ 3, and so on. Thus, all odd-numbered time moments _{τn}n_ =1 _,_ 3 _,_ 5 _,···_ correspond to local extremes and are defined as
 
-Conversely, all even-numbered time moments _{τn}n_ =2 _,_ 4 _,_ 6 _,···_ are associated with the crossings of the long-term mean, specified by 
+Conversely, all even-numbered time moments _{τn}n_ =2 _,_ 4 _,_ 6 _,···_ are associated with the crossings of the long-term mean, specified by
 
-The complete sequence _{τn}[N] n_ =1[is][constructed][in][an][inductive][manner.] 
+The complete sequence _{τn}[N] n_ =1[is][constructed][in][an][inductive][manner.]
 
-4 
+4
 
-Once we get the time stamps of iterated time stamps _{τn}_ , the empirical reversion time _r_ is defined as the average of the time interval from local extremes to crossing times. That is, 
+Once we get the time stamps of iterated time stamps _{τn}_ , the empirical reversion time _r_ is defined as the average of the time interval from local extremes to crossing times. That is,
 
-Next, we briefly introduce a _grid search algorithm_ that can help us find the optimal coefficients based on the empirical mean reversion time. Assume the price processes of _n_ similar assets are denoted by _S_ 1 _, S_ 2 _, . . . , Sn_ . Our aim is to find the optimal coefficients ( _a_ 1 _, a_ 2 _, . . . , an_ ) such that the portfolio _X_ =[�] _[n] i_ =1 _[a][i][S][i]_[exhibits][the][minimal][empirical][mean][reversion][time.][Without][loss][of][generality,][we] set the first coefficient to _a_ 1 = 1. We then evaluate the empirical mean-reversion time of _Y_ for each coefficient _ai_ , where _ai ∈_ [ _−_ 3 _._ 00 _, −_ 2 _._ 99 _, −_ 0 _._ 98 _, . . . ,_ 2 _._ 99 _,_ 3 _._ 00] for 2 _≤ i ≤ N_ . The optimal coefficients are determined by selecting the set that minimizes the empirical mean reversion time of _Y_ . 
+Next, we briefly introduce a _grid search algorithm_ that can help us find the optimal coefficients based on the empirical mean reversion time. Assume the price processes of _n_ similar assets are denoted by _S_ 1 _, S_ 2 _, . . . , Sn_ . Our aim is to find the optimal coefficients ( _a_ 1 _, a_ 2 _, . . . , an_ ) such that the portfolio _X_ =[�] _[n] i_ =1 _[a][i][S][i]_[exhibits][the][minimal][empirical][mean][reversion][time.][Without][loss][of][generality,][we] set the first coefficient to _a_ 1 = 1. We then evaluate the empirical mean-reversion time of _Y_ for each coefficient _ai_ , where _ai ∈_ [ _−_ 3 _._ 00 _, −_ 2 _._ 99 _, −_ 0 _._ 98 _, . . . ,_ 2 _._ 99 _,_ 3 _._ 00] for 2 _≤ i ≤ N_ . The optimal coefficients are determined by selecting the set that minimizes the empirical mean reversion time of _Y_ .
 
-## **4 Reinforcement Learning: Advanced Trading Strategies** 
+## **4 Reinforcement Learning: Advanced Trading Strategies**
 
-The final stage of statistical arbitrage involves developing a trading strategy based on a mean-reverting spread. Traditional approaches assume parameters’ stability from formation phase to trading phase, which market changes can challenge. Moreover, the choice of hyper-parameters, such as the deviation threshold, critically affects performance, yet a standard method for their optimal selection is lacking. 
+The final stage of statistical arbitrage involves developing a trading strategy based on a mean-reverting spread. Traditional approaches assume parameters’ stability from formation phase to trading phase, which market changes can challenge. Moreover, the choice of hyper-parameters, such as the deviation threshold, critically affects performance, yet a standard method for their optimal selection is lacking.
 
-Our motivation is to leverage reinforcement learning algorithms to help us decide the optimal trading actions dynamically over time, other than design some preset rules manually. Reinforcement learning framework is a machine learning method concerned with how intelligent agents ought to take optimal actions in an environment in order to maximize the cumulative reward. 
+Our motivation is to leverage reinforcement learning algorithms to help us decide the optimal trading actions dynamically over time, other than design some preset rules manually. Reinforcement learning framework is a machine learning method concerned with how intelligent agents ought to take optimal actions in an environment in order to maximize the cumulative reward.
 
-## **4.1 Preliminaries of Reinforcement Learning** 
+## **4.1 Preliminaries of Reinforcement Learning**
 
-In RL, the sequential decision-making problem is modeled as Markov decision process (MDP), which is an augmented structure of Markov process. In addition to a Markov process, one has the possibility of choosing an action from an available action space and get some reward that tells us how good our choices were at each step. 
+In RL, the sequential decision-making problem is modeled as Markov decision process (MDP), which is an augmented structure of Markov process. In addition to a Markov process, one has the possibility of choosing an action from an available action space and get some reward that tells us how good our choices were at each step.
 
-The “environment” is defined as the part of the system outside of the RL agent’s control. At each time step _t_ , we observe the current state of the environment _St ∈S_ and then chooses an action _At ∈A_ . The choice of action influences both the transition to the next state, as well as the reward received, _Rt_ . Thus, we will get a sequence in MDP as: 
+The “environment” is defined as the part of the system outside of the RL agent’s control. At each time step _t_ , we observe the current state of the environment _St ∈S_ and then chooses an action _At ∈A_ . The choice of action influences both the transition to the next state, as well as the reward received, _Rt_ . Thus, we will get a sequence in MDP as:
 
-Every MDP is uniquely determined by a multivariate conditional probability distribution _p_ ( _s[′] , r|s, a_ ), which is the joint probability of transitioning to state _s[′]_ and receiving reward _r_ , conditional on the previous state being _s_ and taking action _a_ . 
+Every MDP is uniquely determined by a multivariate conditional probability distribution _p_ ( _s[′] , r|s, a_ ), which is the joint probability of transitioning to state _s[′]_ and receiving reward _r_ , conditional on the previous state being _s_ and taking action _a_ .
 
-A policy _π_ is a mapping from states to probability distributions over the action space. If the RL agent is following policy _π_ , then in state _s_ it will choose action a with probability _π_ ( _a|s_ ). To find the optimal policy, one must specify a goal function. A wide-used discounted goal function is defined as 
+A policy _π_ is a mapping from states to probability distributions over the action space. If the RL agent is following policy _π_ , then in state _s_ it will choose action a with probability _π_ ( _a|s_ ). To find the optimal policy, one must specify a goal function. A wide-used discounted goal function is defined as
 
-where _Rt_ is the instant reward at time _t_ and _γ ∈_ (0 _,_ 1) is a discount factor expressing that rewards further in the future are worth less than rewards which are closer in time. Our goal is to search for the optimal policy that maximizes the expectation of the goal function, namely 
+where _Rt_ is the instant reward at time _t_ and _γ ∈_ (0 _,_ 1) is a discount factor expressing that rewards further in the future are worth less than rewards which are closer in time. Our goal is to search for the optimal policy that maximizes the expectation of the goal function, namely
 
-Next we introduce related concepts of Q-learning. The action-value function for policy _π_ is the expectation of goal function, assuming we start in state _s_ , take action _a_ and then follow the policy _π_ from then on 
+Next we introduce related concepts of Q-learning. The action-value function for policy _π_ is the expectation of goal function, assuming we start in state _s_ , take action _a_ and then follow the policy _π_ from then on
 
-5 
+5
 
-The optimal action-value function is then defined as 
+The optimal action-value function is then defined as
 
-If we knew the optimal action-value function, we would know the optimal policy itself easily, that is, choose _a ∈A_ to maximize _q∗_ ( _s, a_ ). Hence we can reduce the problem to finding _q∗_ , which is solved iteratively based on the Bellman equations. It is straightforward to establish the Bellman equation of action-value function: 
+If we knew the optimal action-value function, we would know the optimal policy itself easily, that is, choose _a ∈A_ to maximize _q∗_ ( _s, a_ ). Hence we can reduce the problem to finding _q∗_ , which is solved iteratively based on the Bellman equations. It is straightforward to establish the Bellman equation of action-value function:
 
-The core of the Q-learning is to leverage Bellman equation as a simple value iteration update, using the weighted average of the old value and the new information. 
+The core of the Q-learning is to leverage Bellman equation as a simple value iteration update, using the weighted average of the old value and the new information.
 
-Before learning begins, the approximate action-value function Q is initialized to a possibly arbitrary value. Then, the corresponding sample update for q-function of _St, At_ , given a sample next state and instant reward, _St_ +1 and _Rt_ +1 (from the model), is the Q-learning update: 
+Before learning begins, the approximate action-value function Q is initialized to a possibly arbitrary value. Then, the corresponding sample update for q-function of _St, At_ , given a sample next state and instant reward, _St_ +1 and _Rt_ +1 (from the model), is the Q-learning update:
 
-where _α_ is the learning rate, _γ_ is the discount factor, _Rt_ +1 is the reward received after taking action _At_ in state _St_ , and _St_ +1 is the next state. Note that _Q[new]_ ( _St, At_ ) is the sum of three factors: 
+where _α_ is the learning rate, _γ_ is the discount factor, _Rt_ +1 is the reward received after taking action _At_ in state _St_ , and _St_ +1 is the next state. Note that _Q[new]_ ( _St, At_ ) is the sum of three factors:
 
-1. (1 _− α_ ) _Q_ ( _St, At_ ): the current value weighted by the learning rate. 
+1. (1 _− α_ ) _Q_ ( _St, At_ ): the current value weighted by the learning rate.
 
-2. _α · Rt_ +1: the weighted instant reward to obtain if action _At_ is taken when in state _St_ . 
+2. _α · Rt_ +1: the weighted instant reward to obtain if action _At_ is taken when in state _St_ .
 
-3. _α · γ ·_ max _a Q_ ( _St_ +1 _, a_ ): the maximum cumulative reward that can be obtained from next state _St_ +1 (weighted by learning rate and discount factor) 
+3. _α · γ ·_ max _a Q_ ( _St_ +1 _, a_ ): the maximum cumulative reward that can be obtained from next state _St_ +1 (weighted by learning rate and discount factor)
 
-Generally, _Rt_ +1 + _γ ·_ max _a Q_ ( _St_ +1 _, a_ ) is referred as target _Yt_ . Thus, the iteration (4) updates the current value _Q_ ( _St, At_ ) towards a target value _Yt_ . 
+Generally, _Rt_ +1 + _γ ·_ max _a Q_ ( _St_ +1 _, a_ ) is referred as target _Yt_ . Thus, the iteration (4) updates the current value _Q_ ( _St, At_ ) towards a target value _Yt_ .
 
-An epsilon-greedy strategy is employed for action selection. In the training phase, actions are chosen at random with a probability of _ϵ_ , whereas the action with the highest Q-value is selected with a probability of 1 _− ϵ_ . This approach facilitates a balance between exploration of new actions and exploitation of known values. In the testing phase, when the trained agent is assessed using new incoming data, _ϵ_ is adjusted to 0. This modification ensures that action selection is solely based on the highest Q-value, thereby focusing entirely on exploitation based on the acquired knowledge. Thus, the model incorporates both exploration and exploitation during training, while adopting a strategy of pure exploitation during testing. 
+An epsilon-greedy strategy is employed for action selection. In the training phase, actions are chosen at random with a probability of _ϵ_ , whereas the action with the highest Q-value is selected with a probability of 1 _− ϵ_ . This approach facilitates a balance between exploration of new actions and exploitation of known values. In the testing phase, when the trained agent is assessed using new incoming data, _ϵ_ is adjusted to 0. This modification ensures that action selection is solely based on the highest Q-value, thereby focusing entirely on exploitation based on the acquired knowledge. Thus, the model incorporates both exploration and exploitation during training, while adopting a strategy of pure exploitation during testing.
 
-## **4.2 RL Model for Mean Reversion Trading** 
+## **4.2 RL Model for Mean Reversion Trading**
 
-Now we can introduce our reinforcement learning model for an optimal mean reversion trading strategy. 
+Now we can introduce our reinforcement learning model for an optimal mean reversion trading strategy.
 
-The state space is constructed based on the trajectory of price movements over a recent sequence of time points. At any particular moment _t_ , the state, denoted _St_ , is encapsulated by the vector 
+The state space is constructed based on the trajectory of price movements over a recent sequence of time points. At any particular moment _t_ , the state, denoted _St_ , is encapsulated by the vector
 
-where each _di_ characterizes the direction and magnitude of price changes at time _i_ . A positive value of _di_ signifies a price increase relative to time _i −_ 1, and conversely, a negative value indicates a decline. The magnitude of _di_ quantifies the extent of this change. Formally, for each _i_ within the interval _t − l_ + 1 _≤ i ≤ t_ , let _πi_ = � _PiP−iP−i_ 1 _−_ 1 � _×_ 100 represent the percentage price change from _i −_ 1 to _i_ . The definition of states is given by 
+where each _di_ characterizes the direction and magnitude of price changes at time _i_ . A positive value of _di_ signifies a price increase relative to time _i −_ 1, and conversely, a negative value indicates a decline. The magnitude of _di_ quantifies the extent of this change. Formally, for each _i_ within the interval _t − l_ + 1 _≤ i ≤ t_ , let _πi_ = � _PiP−iP−i_ 1 _−_ 1 � _×_ 100 represent the percentage price change from _i −_ 1 to _i_ . The definition of states is given by
 
-Here, ’+2’ indicates a significant increase, ’+1’ a moderate increase, ’-2’ a significant decrease, and ’-1’ a moderate decrease. The choice of threshold _k_ , such as 3%, is adjustable to accommodate 
+Here, ’+2’ indicates a significant increase, ’+1’ a moderate increase, ’-2’ a significant decrease, and ’-1’ a moderate decrease. The choice of threshold _k_ , such as 3%, is adjustable to accommodate
 
-6 
+6
 
-different sensitivity levels. This approach results in a state space comprising 4 _[l]_ unique states, effectively capturing a wide spectrum of recent price movement scenarios. 
+different sensitivity levels. This approach results in a state space comprising 4 _[l]_ unique states, effectively capturing a wide spectrum of recent price movement scenarios.
 
-The action space is composed of three possible actions: selling one share is represented by _−_ 1, taking no action is denoted by 0, and buying one share is indicated by +1. The set of available actions at any given time is contingent upon the agent’s current position. Specifically, when the agent does not hold any position, the permissible actions include buying (+1) or holding (0). Conversely, if the agent is currently in a long position, the options are limited to selling ( _−_ 1) or holding (0). Note that our model does not account for initially entering a short position. 
+The action space is composed of three possible actions: selling one share is represented by _−_ 1, taking no action is denoted by 0, and buying one share is indicated by +1. The set of available actions at any given time is contingent upon the agent’s current position. Specifically, when the agent does not hold any position, the permissible actions include buying (+1) or holding (0). Conversely, if the agent is currently in a long position, the options are limited to selling ( _−_ 1) or holding (0). Note that our model does not account for initially entering a short position.
 
-The immediate reward, _Rt_ +1, earned by the agent for taking action _At_ under prevailing environmental conditions, is mathematically defined as: 
+The immediate reward, _Rt_ +1, earned by the agent for taking action _At_ under prevailing environmental conditions, is mathematically defined as:
 
-where _Xt_ denotes the current price of the spread, and _θ_ represents the true global mean of _Xt_ . The formulation is designed such that a buy action ( _At_ = +1) is rewarded positively when _Xt_ is below its long-term mean, _θ_ , encouraging purchases at lower prices. Conversely, a sell action ( _At_ = _−_ 1) incurs a negative reward under the same conditions. If _Xt_ exceeds the long-term mean, resulting in a negative value for _θ − Xt_ , the rewards for buy and sell actions are adjusted accordingly to discourage buying at high prices and encourage selling. The term _c_ represents the transaction cost per trade. 
+where _Xt_ denotes the current price of the spread, and _θ_ represents the true global mean of _Xt_ . The formulation is designed such that a buy action ( _At_ = +1) is rewarded positively when _Xt_ is below its long-term mean, _θ_ , encouraging purchases at lower prices. Conversely, a sell action ( _At_ = _−_ 1) incurs a negative reward under the same conditions. If _Xt_ exceeds the long-term mean, resulting in a negative value for _θ − Xt_ , the rewards for buy and sell actions are adjusted accordingly to discourage buying at high prices and encourage selling. The term _c_ represents the transaction cost per trade.
 
-The cumulative return from time _t_ to the terminal time _T_ is expressed as: 
+The cumulative return from time _t_ to the terminal time _T_ is expressed as:
 
-where _r_ denotes the interest rate, reflecting the time value of money, and _IT_ signifies the position held at the terminal time. This formulation accounts for the exponential decay of rewards over time due to the discounting effect of the interest rate, emphasizing the importance of immediate gains and the impact of holding a position until the end of the considered period. 
+where _r_ denotes the interest rate, reflecting the time value of money, and _IT_ signifies the position held at the terminal time. This formulation accounts for the exponential decay of rewards over time due to the discounting effect of the interest rate, emphasizing the importance of immediate gains and the impact of holding a position until the end of the considered period.
 
-To accurately fit the optimal Q-table, ample training data is essential. However, the real market offers only a limited observation path of spreads, presenting a significant challenge for effective training. Additionally, our reward function, as defined in Equation (5), incorporates the true long-term mean of the spread—a value that remains elusive in actual market scenarios. 
+To accurately fit the optimal Q-table, ample training data is essential. However, the real market offers only a limited observation path of spreads, presenting a significant challenge for effective training. Additionally, our reward function, as defined in Equation (5), incorporates the true long-term mean of the spread—a value that remains elusive in actual market scenarios.
 
-To overcome these obstacles, our strategy involves initially simulating a multitude of mean reversion spreads with different parameters to train the reinforcement learning (RL) agent. This step allows for extensive exposure to various market conditions, enhancing the agent’s learning and decision-making capabilities. Subsequently, the model, now adept from the simulation training, is applied to execute trades in the real market. In the language of RL, this method entails utilizing a simulated environment for the agent’s training phase. 
+To overcome these obstacles, our strategy involves initially simulating a multitude of mean reversion spreads with different parameters to train the reinforcement learning (RL) agent. This step allows for extensive exposure to various market conditions, enhancing the agent’s learning and decision-making capabilities. Subsequently, the model, now adept from the simulation training, is applied to execute trades in the real market. In the language of RL, this method entails utilizing a simulated environment for the agent’s training phase.
 
-## **5 Experiments** 
+## **5 Experiments**
 
-In this chapter, the performance of the proposed method is thoroughly evaluated. Initially, tests are conducted on simulated data to assess the efficacy of the proposed empirical mean reversion time, and the reinforcement learning (RL) model. Subsequently, mean reversion trading experiments are carried out on the S&P 500 using the proposed model-free framework, with outcomes compared against those achieved with other classical statistical arbitrage methods. 
+In this chapter, the performance of the proposed method is thoroughly evaluated. Initially, tests are conducted on simulated data to assess the efficacy of the proposed empirical mean reversion time, and the reinforcement learning (RL) model. Subsequently, mean reversion trading experiments are carried out on the S&P 500 using the proposed model-free framework, with outcomes compared against those achieved with other classical statistical arbitrage methods.
 
-## **5.1 Empirical Mean Reversion Time** 
+## **5.1 Empirical Mean Reversion Time**
 
-In this section, we investigate the empirical mean reversion time by conducting simulations of the Ornstein-Uhlenbeck (OU) process. We fix the parameters _θ_ = 0 and _σ_ = 1, and vary _µ_ from 2 to 20 in increments of 2. For each parameter combination, we simulate 100 paths of the OU process, each with a terminal time of _T_ = 1 _._ 0 and _n_ = 1000 data points. Subsequently, we calculate the average empirical mean reversion time using a threshold of _C_ = 2 for these paths. The primary objective is to compute the average empirical mean reversion time for these paths using a threshold value of _C_ = 2, thereby examining the impact of the mean reversion parameter _µ_ on the empirical mean reversion time. 
+In this section, we investigate the empirical mean reversion time by conducting simulations of the Ornstein-Uhlenbeck (OU) process. We fix the parameters _θ_ = 0 and _σ_ = 1, and vary _µ_ from 2 to 20 in increments of 2. For each parameter combination, we simulate 100 paths of the OU process, each with a terminal time of _T_ = 1 _._ 0 and _n_ = 1000 data points. Subsequently, we calculate the average empirical mean reversion time using a threshold of _C_ = 2 for these paths. The primary objective is to compute the average empirical mean reversion time for these paths using a threshold value of _C_ = 2, thereby examining the impact of the mean reversion parameter _µ_ on the empirical mean reversion time.
 
-7 
+7
 
-Figure 1: Local extremes calculated on a simulated OU spread with _θ_ = 10, _θ_ = 0 and _σ_ = 1. 
+Figure 1: Local extremes calculated on a simulated OU spread with _θ_ = 10, _θ_ = 0 and _σ_ = 1.
 
 |Parameter|_µ_|Average EMRT|Parameter _µ_|Average EMRT|
 |---|---|---|---|---|
@@ -196,102 +196,97 @@ Figure 1: Local extremes calculated on a simulated OU spread with _θ_ = 10, _θ
 |8.0||59.22|18.0|35.63|
 |10.0||58.51|20.0|31.15|
 
+Table 1: Variation of average empirical mean reversion time (EMRT) with parameter _µ_ in the OrnsteinUhlenbeck Process.
 
+Figure 1 presents the identified local extremes on a simulated Ornstein-Uhlenbeck (OU) path characterized by parameters _µ_ = 10, _θ_ = 0, and _σ_ = 1. The analysis reveals that the defined criteria for extreme points are highly effective in pinpointing nearly every instance where the time series reaches a local maximum or minimum. This capability underscores the precision of our approach in capturing significant turning points within the simulated path, providing a robust method for analyzing mean reversion characteristics. The accurate identification of these extremes is critical for the development of mean reversion time.
 
-Table 1: Variation of average empirical mean reversion time (EMRT) with parameter _µ_ in the OrnsteinUhlenbeck Process. 
+The results of the impact of the mean reversion parameter _µ_ on the empirical mean reversion time are succinctly presented in Table 1, which supports our initial hypothesis by demonstrating a clear inverse relationship between the mean reversion speed, _µ_ , and the empirical mean reversion time. As _µ_ increases, the mean reversion time decreases, indicating a faster adjustment of the process back to its mean level. This finding confirms our hypothesis that the empirical mean reversion time reflects the mean-reverting speed of financial time series.
 
-Figure 1 presents the identified local extremes on a simulated Ornstein-Uhlenbeck (OU) path characterized by parameters _µ_ = 10, _θ_ = 0, and _σ_ = 1. The analysis reveals that the defined criteria for extreme points are highly effective in pinpointing nearly every instance where the time series reaches a local maximum or minimum. This capability underscores the precision of our approach in capturing significant turning points within the simulated path, providing a robust method for analyzing mean reversion characteristics. The accurate identification of these extremes is critical for the development of mean reversion time. 
+## **5.2 RL Trading on Simulated Data**
 
-The results of the impact of the mean reversion parameter _µ_ on the empirical mean reversion time are succinctly presented in Table 1, which supports our initial hypothesis by demonstrating a clear inverse relationship between the mean reversion speed, _µ_ , and the empirical mean reversion time. As _µ_ increases, the mean reversion time decreases, indicating a faster adjustment of the process back to its mean level. This finding confirms our hypothesis that the empirical mean reversion time reflects the mean-reverting speed of financial time series. 
+In this part, we introduce a preliminary simulated experiment into the effectiveness of the proposed reinforcement learning strategy tailored for mean reversion trading. With the parameters fixed at _µ_ = 1, _θ_ = 1, and _σ_ = 0 _._ 1, we simulate 10,000 paths of the Ornstein-Uhlenbeck process. Each path is designed to reach a terminal time of _T_ = 252 and includes _n_ = 252 data points, effectively simulating one year of data for use as training samples in our study. This process was chosen due to its relevance in modeling mean-reverting financial instruments, thereby providing a realistic and challenging environment for training our reinforcement learning model.
 
-## **5.2 RL Trading on Simulated Data** 
+Our reinforcement learning (RL) model configuration employs a lookback window size of _l_ = 4, generating 16 distinct states. Hyper-parameters are set with a learning rate of 0 _._ 1, a discount factor of 0 _._ 99, an epsilon of 0 _._ 1 for the epsilon-greedy strategy and 10 training episodes.
 
-In this part, we introduce a preliminary simulated experiment into the effectiveness of the proposed reinforcement learning strategy tailored for mean reversion trading. With the parameters fixed at _µ_ = 1, _θ_ = 1, and _σ_ = 0 _._ 1, we simulate 10,000 paths of the Ornstein-Uhlenbeck process. Each path is designed to reach a terminal time of _T_ = 252 and includes _n_ = 252 data points, effectively simulating one year of data for use as training samples in our study. This process was chosen due to its relevance in modeling mean-reverting financial instruments, thereby providing a realistic and challenging environment for training our reinforcement learning model. 
+Following the training phase, we apply the trained model to a new, distinct OU sample path to evaluate its decision-making power. This simulated trading are visually presented in Figure 2, where
 
-Our reinforcement learning (RL) model configuration employs a lookback window size of _l_ = 4, generating 16 distinct states. Hyper-parameters are set with a learning rate of 0 _._ 1, a discount factor of 0 _._ 99, an epsilon of 0 _._ 1 for the epsilon-greedy strategy and 10 training episodes. 
+8
 
-Following the training phase, we apply the trained model to a new, distinct OU sample path to evaluate its decision-making power. This simulated trading are visually presented in Figure 2, where 
+Figure 2: Simulated trading on OU process based on reinforment learning framework.
 
-8 
+buy and sell actions executed by the RL agent are denoted by green and red points, respectively. The outcome demonstrates that the trained agent is capable of executing a series of strategic buy and sell decisions.
 
-Figure 2: Simulated trading on OU process based on reinforment learning framework. 
+Subsequently, we evaluate the trained reinforcement learning model on 100 new samples, calculating the average accumulated profits across these samples. An initial investment of 100 dollars is allocated to each new OU sample. At each purchase point recommended by the RL agent, the entire available cash is used to take a long position on the spread. These positions are then closed at the selling points suggested by the agent. The simulation results in an average profit exceeding 600% across these 100 paths, underscoring the model’s adeptness at identifying and leveraging trading opportunities following its training period.
 
-buy and sell actions executed by the RL agent are denoted by green and red points, respectively. The outcome demonstrates that the trained agent is capable of executing a series of strategic buy and sell decisions. 
+## **5.3 Real World Experiments**
 
-Subsequently, we evaluate the trained reinforcement learning model on 100 new samples, calculating the average accumulated profits across these samples. An initial investment of 100 dollars is allocated to each new OU sample. At each purchase point recommended by the RL agent, the entire available cash is used to take a long position on the spread. These positions are then closed at the selling points suggested by the agent. The simulation results in an average profit exceeding 600% across these 100 paths, underscoring the model’s adeptness at identifying and leveraging trading opportunities following its training period. 
+In this section, we conduct real-world experiments on S&P500 to evaluate the performance of our proposed strategy, comparing it against established benchmarks such as the classic distance method (DM) [9] and the Ornstein-Uhlenbeck (OU) mean reversion trading strategy [1, 14].
 
-## **5.3 Real World Experiments** 
+## **5.3.1 Benchmarks**
 
-In this section, we conduct real-world experiments on S&P500 to evaluate the performance of our proposed strategy, comparing it against established benchmarks such as the classic distance method (DM) [9] and the Ornstein-Uhlenbeck (OU) mean reversion trading strategy [1, 14]. 
+We begin by introducing the details of the implementation of these benchmark strategies.
 
-## **5.3.1 Benchmarks** 
+For the distance method [9], the initial step involves calculating the sum of squared deviations among all potential pairs’ normalized price series. This is followed by the identification and selection of pairs of securities that yield the minimum sum of squared deviations. Subsequently, a mean-reverting spread is constructed, denoted as _X_ = _S_ 1 _− S_ 2, where _S_ 1 and _S_ 2 represent two analogous stocks. In this context, a long position is assumed in one security of the pair, while a short position is taken in the other. Additionally, estimates of the long-term mean and standard deviations are determined during the formation period.
 
-We begin by introducing the details of the implementation of these benchmark strategies. 
+Transitioning to the trading phase of distance method, the strategy prescribes initiating a long position when the spread’s price deviation falls below multiples of estimated standard deviations from the long-term mean. The trade is then exited upon the subsequent reversion of prices. To be more clear, we clarify the trading criterion that we use in our experiment:
 
-For the distance method [9], the initial step involves calculating the sum of squared deviations among all potential pairs’ normalized price series. This is followed by the identification and selection of pairs of securities that yield the minimum sum of squared deviations. Subsequently, a mean-reverting spread is constructed, denoted as _X_ = _S_ 1 _− S_ 2, where _S_ 1 and _S_ 2 represent two analogous stocks. In this context, a long position is assumed in one security of the pair, while a short position is taken in the other. Additionally, estimates of the long-term mean and standard deviations are determined during the formation period. 
+- buy to open if _Xt − x <_ ¯ _−k · s_
 
-Transitioning to the trading phase of distance method, the strategy prescribes initiating a long position when the spread’s price deviation falls below multiples of estimated standard deviations from the long-term mean. The trade is then exited upon the subsequent reversion of prices. To be more clear, we clarify the trading criterion that we use in our experiment: 
+- close long position if _Xt − x > k_ ¯ _· s_
 
-- buy to open if _Xt − x <_ ¯ _−k · s_ 
+where _x_ ¯ and _s_ are the sample mean and standard deviance estimated from the formation period. The threshold parameter _k_ is set to 1 in our experiment, Note that we solely focuses on the initial engagement in a long position within the portfolio.
 
-- close long position if _Xt − x > k_ ¯ _· s_ 
+9
 
-where _x_ ¯ and _s_ are the sample mean and standard deviance estimated from the formation period. The threshold parameter _k_ is set to 1 in our experiment, Note that we solely focuses on the initial engagement in a long position within the portfolio. 
+For the OU mean reversion trading strategy [1, 14], we also select the pairs of securities that yield the minimum sum of squared deviations. The next step consists of constructing mean-reverting spreads for the pairs, denoted as _X_ = _S_ 1 _− B · S_ 2, where _S_ 1 and _S_ 2 represent two analogous stocks and _B_ is determined by maximizing the likelihood score of fitting the spread to an OU process. Furthermore, the parameters of the spreads are estimated as an OU process, including the mean reversion speed _µ_ ˆ, the long-term mean _θ_[ˆ] , and the volatility _σ_ ˆ.
 
-9 
+In the OU trading phase, the equilibrium variance is calculated as _σ_ ˆ _eq_ = ~~_√_~~ _σ_ ˆ2ˆ _µ_[,][according][to][Avel-] laneda and Lee (2010). The basic trading signals are based on the estimations of the OU parameters:
 
-For the OU mean reversion trading strategy [1, 14], we also select the pairs of securities that yield the minimum sum of squared deviations. The next step consists of constructing mean-reverting spreads for the pairs, denoted as _X_ = _S_ 1 _− B · S_ 2, where _S_ 1 and _S_ 2 represent two analogous stocks and _B_ is determined by maximizing the likelihood score of fitting the spread to an OU process. Furthermore, the parameters of the spreads are estimated as an OU process, including the mean reversion speed _µ_ ˆ, the long-term mean _θ_[ˆ] , and the volatility _σ_ ˆ. 
+- buy to open if _Xt − θ_[ˆ] _< −k ·_ ˆ _σeq_
 
-In the OU trading phase, the equilibrium variance is calculated as _σ_ ˆ _eq_ = ~~_√_~~ _σ_ ˆ2ˆ _µ_[,][according][to][Avel-] laneda and Lee (2010). The basic trading signals are based on the estimations of the OU parameters: 
+- close long position if _Xt − θ_[ˆ] _> k ·_ ˆ _σeq_
 
-- buy to open if _Xt − θ_[ˆ] _< −k ·_ ˆ _σeq_ 
+where _k_ represents the cutoff value and we set it to 0 _._ 5 in our experiment. The trading remains exclusively on initially entering a long position in the portfolio.
 
-- close long position if _Xt − θ_[ˆ] _> k ·_ ˆ _σeq_ 
+## **5.3.2 Data**
 
-where _k_ represents the cutoff value and we set it to 0 _._ 5 in our experiment. The trading remains exclusively on initially entering a long position in the portfolio. 
+Our experimental framework is designed to encompass a one-year formation period, subsequently followed by a trading period spanning the subsequent year. We utilize the daily adjusted closing prices of representative stocks from different sectors within the U.S. market to construct mean reversion spreads. Our selection includes pairs such as MSFT-GOOGL from Technology, CVS-JNJ from Healthcare, CL-KMB from Consumer Goods, V-MA from Financials, GE-BA from Industrials, OXY-XOM from Energy, WELL-VTR from Real Estate, PPG-SHW from Materials, VZ-TMUS from Telecommunication, and CSX-NSC from Transportation. Data on the daily closing prices for these stocks was collected over the period from January 1, 2022, to December 31, 2023. The data was sourced from the Yahoo! Finance API[1] .
 
-## **5.3.2 Data** 
+Following the completion of the annual trading, we will collate and analyze the data to calculate the trading performance across various sectors. This process is designed to rigorously evaluate the efficacy of our strategy across different market segments, thereby demonstrating its consistency and adaptability in the face of financial market uncertainties.
 
-Our experimental framework is designed to encompass a one-year formation period, subsequently followed by a trading period spanning the subsequent year. We utilize the daily adjusted closing prices of representative stocks from different sectors within the U.S. market to construct mean reversion spreads. Our selection includes pairs such as MSFT-GOOGL from Technology, CVS-JNJ from Healthcare, CL-KMB from Consumer Goods, V-MA from Financials, GE-BA from Industrials, OXY-XOM from Energy, WELL-VTR from Real Estate, PPG-SHW from Materials, VZ-TMUS from Telecommunication, and CSX-NSC from Transportation. Data on the daily closing prices for these stocks was collected over the period from January 1, 2022, to December 31, 2023. The data was sourced from the Yahoo! Finance API[1] . 
+## **5.3.3 Experimental Results**
 
-Following the completion of the annual trading, we will collate and analyze the data to calculate the trading performance across various sectors. This process is designed to rigorously evaluate the efficacy of our strategy across different market segments, thereby demonstrating its consistency and adaptability in the face of financial market uncertainties. 
+In the forthcoming part, we delve into a detailed analysis of a one-year study, with 2022 designated as the formation period and 2023 as the trading period. During the formation phase, we construct mean reversion portfolios denoted as _X_ = _S_ 1 _− B · S_ 2, where _S_ 1 and _S_ 2 symbolize the first and second stocks, respectively, as listed above. Here, _B_ represents a positive coefficient tailored to each trading strategy. Specifically, for the Distance Method, this coefficient is uniformly set to 1 across all pairs. In contrast, for OU pairs trading, _B_ is determined by optimizing the likelihood score of the pair’s fit to an Ornstein-Uhlenbeck (OU) process. Within our proposed methodology, _B_ is calibrated by aiming to minimize the empirical mean reversion time of the spread. Table 2 compiles the pairs trading coefficient _B_ for each selected pair’s mean reversion portfolio, comparing the benchmarks with our novel method.
 
-## **5.3.3 Experimental Results** 
+Figure 3 presents the evolution of total wealth throughout the year 2023, offering an initial comparison of trading performance between the proposed method and established baselines. This visualization provides a preliminary insight into the efficacy of our strategy relative to conventional benchmarks.
 
-In the forthcoming part, we delve into a detailed analysis of a one-year study, with 2022 designated as the formation period and 2023 as the trading period. During the formation phase, we construct mean reversion portfolios denoted as _X_ = _S_ 1 _− B · S_ 2, where _S_ 1 and _S_ 2 symbolize the first and second stocks, respectively, as listed above. Here, _B_ represents a positive coefficient tailored to each trading strategy. Specifically, for the Distance Method, this coefficient is uniformly set to 1 across all pairs. In contrast, for OU pairs trading, _B_ is determined by optimizing the likelihood score of the pair’s fit to an Ornstein-Uhlenbeck (OU) process. Within our proposed methodology, _B_ is calibrated by aiming to minimize the empirical mean reversion time of the spread. Table 2 compiles the pairs trading coefficient _B_ for each selected pair’s mean reversion portfolio, comparing the benchmarks with our novel method. 
+The trading performance of our proposed method in comparison to established benchmarks is detailed in Tables 3 and 4. We present a comprehensive set of performance metrics including daily returns (DailyRet), daily standard deviation (DailyStd), daily Sharpe Ratio (DailySR), maximum drawdown (MaxDD), and the annual cumulative profit and loss (CumulPnL).
 
-Figure 3 presents the evolution of total wealth throughout the year 2023, offering an initial comparison of trading performance between the proposed method and established baselines. This visualization provides a preliminary insight into the efficacy of our strategy relative to conventional benchmarks. 
+Our experimental results demonstrate that the proposed reinforcement learning approach significantly outperforms traditional benchmarks in terms of daily Sharpe Ratio and cumulative returns, thereby evidencing its effectiveness and robustness in executing mean reversion trading strategies across diverse market sectors. This distinct out-performance underscores the potential benefits of incorporating reinforcement learning techniques into mean reversion trading frameworks. A pivotal factor in
 
-The trading performance of our proposed method in comparison to established benchmarks is detailed in Tables 3 and 4. We present a comprehensive set of performance metrics including daily returns (DailyRet), daily standard deviation (DailyStd), daily Sharpe Ratio (DailySR), maximum drawdown (MaxDD), and the annual cumulative profit and loss (CumulPnL). 
+> 1 `
 
-Our experimental results demonstrate that the proposed reinforcement learning approach significantly outperforms traditional benchmarks in terms of daily Sharpe Ratio and cumulative returns, thereby evidencing its effectiveness and robustness in executing mean reversion trading strategies across diverse market sectors. This distinct out-performance underscores the potential benefits of incorporating reinforcement learning techniques into mean reversion trading frameworks. A pivotal factor in 
-
-> 1 `https://pypi.org/project/yfinance/` 
-
-10 
+10
 
 |Pairs Index|Pairs Trading Coefcient _B_<br>DM<br>OU<br>EMRT|
 |---|---|
 |||
 |MSFT-GOOGL<br>CVS-JNJ<br>CL-KMB<br>V-MA<br>GE-BA<br>OXY-XOM<br>WELL-VTR<br>PPG-SHW<br>VZ-TMUS<br>CSX-NSC|1.0<br>0.99<br>0.89<br>1.0<br>0.43<br>-0.24<br>1.0<br>0.39<br>0.46<br>1.0<br>0.53<br>0.33<br>1.0<br>0.20<br>0.34<br>1.0<br>0.77<br>0.22<br>1.0<br>0.99<br>0.98<br>1.0<br>0.33<br>0.12<br>1.0<br>0.10<br>0.01<br>1.0<br>0.12<br>0.14|
 
+Table 2: Comparison of pairs coefficients derived from various methods.
 
-
-Table 2: Comparison of pairs coefficients derived from various methods. 
-
-achieving such success is the careful design of the reinforcement learning framework, tailored to align with the specific nuances and challenges of the financial applications. 
+achieving such success is the careful design of the reinforcement learning framework, tailored to align with the specific nuances and challenges of the financial applications.
 
 **----- Start of picture text -----**<br>
 (a) MSFT-GOOGL (b) CVS-JNJ (c) CL-KMB (d) V-MA<br>(e) GE-BA (f) OXY-XOM (g) WELL-VTR (h) PPG-SHW<br>(i) VZ-TMUS (j) CSX-NSC<br>**----- End of picture text -----**<br>
 
+Figure 3: 2023 total wealth growth for trading mean-reverting portfolios based on benchmarks and the proposed RL method. The initial investment is $100.
 
-Figure 3: 2023 total wealth growth for trading mean-reverting portfolios based on benchmarks and the proposed RL method. The initial investment is $100. 
+## **6 Conclusions and Future plan**
 
-## **6 Conclusions and Future plan** 
+This study has presented a novel approach to statistical arbitrage by integrating a model-free framework with reinforcement learning techniques. By establishing an empirical mean reversion time metric and optimizing asset coefficients to minimize this duration, our work has substantially refined the process of constructing mean reversion spreads. Furthermore, we have formulated a reinforcement
 
-This study has presented a novel approach to statistical arbitrage by integrating a model-free framework with reinforcement learning techniques. By establishing an empirical mean reversion time metric and optimizing asset coefficients to minimize this duration, our work has substantially refined the process of constructing mean reversion spreads. Furthermore, we have formulated a reinforcement 
-
-11 
+11
 
 |**Index**|**MSFT-GOOGL**<br>**CVS-JNJ**<br>**CL-KMB**<br>**V-MA**<br>**GE-BA**|
 |---|---|
@@ -307,9 +302,7 @@ This study has presented a novel approach to statistical arbitrage by integratin
 |||
 |DailyRet (%)<br>DailyStd (%)<br>DailySR<br>MaxDD (%)<br>CumulPnL (%)|0.1344<br>0.0585<br>0.0826<br>0.0330<br>0.1679<br>1.0754<br>0.7506<br>0.6000<br>0.3144<br>1.2803<br>0.1250<br>0.0780<br>0.1377<br>0.1049<br>0.1312<br>0.0000<br>0.0000<br>-1.9476<br>-0.6211<br>0.0000<br>37.7555<br>14.8895<br>22.2879<br>8.4248<br>48.8196|
 
-
-
-Table 3: Performance summary for trading mean reversion portfolios by baselines and the proposed RL method. 
+Table 3: Performance summary for trading mean reversion portfolios by baselines and the proposed RL method.
 
 |**Index**|**OXY-XOM**<br>**WELL-VTR**<br>**PPG-SHW**<br>**VZ-TMUS**<br>**CSX-NSC**|
 |---|---|
@@ -325,14 +318,12 @@ Table 3: Performance summary for trading mean reversion portfolios by baselines 
 |||
 |DailyRet (%)<br>DailyStd (%)<br>DailySR<br>MaxDD (%)<br>CumulPnL (%)|0.0609<br>0.0745<br>0.1124<br>0.0412<br>0.0496<br>0.9446<br>0.6794<br>1.0600<br>0.8037<br>0.7101<br>0.0861<br>0.1097<br>0.1061<br>0.0513<br>0.0698<br>-2.0008<br>-3.2895<br>0.0000<br>-3.7306<br>0.0000<br>15.0791<br>19.6910<br>30.4559<br>9.9163<br>12.4263|
 
+Table 4: Performance summary for trading mean reversion portfolios by baselines and the proposed RL method.
 
+12
 
-Table 4: Performance summary for trading mean reversion portfolios by baselines and the proposed RL method. 
+learning framework for the trading phase, carefully designing the state space to encapsulate the recent trends in price movements and the reward functions to align with the distinct attributes of mean reversion trading. The empirical analysis conducted over the several sectors within the US market has underscored the proposed method’s effectiveness and consistency.
 
-12 
-
-learning framework for the trading phase, carefully designing the state space to encapsulate the recent trends in price movements and the reward functions to align with the distinct attributes of mean reversion trading. The empirical analysis conducted over the several sectors within the US market has underscored the proposed method’s effectiveness and consistency. 
-
-For future work, we aim to explore more sophisticated reinforcement learning algorithms to further optimize trading strategies. This will include the application of deep reinforcement learning and 
+For future work, we aim to explore more sophisticated reinforcement learning algorithms to further optimize trading strategies. This will include the application of deep reinforcement learning and
 
 exploration of various reward structures to enhance strategy performance.

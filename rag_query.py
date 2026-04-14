@@ -34,25 +34,52 @@ SYSTEM_PROMPT = """你是一位統計套利與配對交易 (Pairs Trading) 的�
 TABLE_NAME = "rag_chunks"
 
 
-def retrieve(query: str, model, conn, top_k: int = 5) -> list[dict]:
+def retrieve(query: str, model, conn, top_k: int = 8) -> list[dict]:
     """
-    將 query 向量化，從 pgvector 檢索最相關的 top-k chunks。
-    回傳包含 content、source、header、similarity 的 dict list。
+    實作 RAG 業界標準：Hybrid Search (混合檢索) 搭配 RRF (Reciprocal Rank Fusion)。
+    - Dense Search：用語意向量找出前 60 名
+    - Sparse Search：用 PostgreSQL 內建 Full-Text Search (BM25 近似) 找出前 60 名
+    - RRF Fusion：將兩者的排名轉化為分數 (1 / (60 + rank)) 後相加，選出最終 top_k
     """
     query_embedding = model.encode([query])[0].tolist()
     emb_str = str(query_embedding)
 
     with conn.cursor() as cur:
-        cur.execute(
-            f"""
-            SELECT content, source, header_1, header_2, header_3,
-                   1 - (embedding <=> %s::vector) AS similarity
+        # 使用 CTE 把 Dense Search 與 Sparse Search 結果分開抓，然後 Full Outer/Left Join 算分
+        sql = f"""
+        WITH 
+        dense_search AS (
+            SELECT id, 
+                   ROW_NUMBER() OVER(ORDER BY embedding <=> %s::vector) AS rank
             FROM {TABLE_NAME}
             ORDER BY embedding <=> %s::vector
-            LIMIT %s
-            """,
-            (emb_str, emb_str, top_k),
+            LIMIT 60
+        ),
+        sparse_search AS (
+            SELECT id, 
+                   ROW_NUMBER() OVER(ORDER BY ts_rank_cd(fts_vector, plainto_tsquery('simple', %s)) DESC) AS rank
+            FROM {TABLE_NAME}
+            WHERE fts_vector @@ plainto_tsquery('simple', %s)
+            ORDER BY ts_rank_cd(fts_vector, plainto_tsquery('simple', %s)) DESC
+            LIMIT 60
         )
+        SELECT 
+            t.content, t.source, t.header_1, t.header_2, t.header_3, t.category,
+            COALESCE(1.0 / (60 + d.rank), 0.0) + 
+            COALESCE(1.0 / (60 + s.rank), 0.0) AS rrf_score
+        FROM {TABLE_NAME} t
+        LEFT JOIN dense_search d ON t.id = d.id
+        LEFT JOIN sparse_search s ON t.id = s.id
+        WHERE d.id IS NOT NULL OR s.id IS NOT NULL
+        ORDER BY rrf_score DESC
+        LIMIT %s
+        """
+        # 注意參數對應：
+        # dense_search: emb_str, emb_str
+        # sparse_search: query, query, query
+        # LIMIT: top_k
+        cur.execute(sql, (emb_str, emb_str, query, query, query, top_k))
+        
         return [
             {
                 "content": row[0],
@@ -60,7 +87,8 @@ def retrieve(query: str, model, conn, top_k: int = 5) -> list[dict]:
                 "header_1": row[2] or "",
                 "header_2": row[3] or "",
                 "header_3": row[4] or "",
-                "similarity": row[5],
+                "category": row[5] or "General",
+                "similarity": row[6],  # 這裡的 similarity 實際上已經變成 RRF composite score
             }
             for row in cur.fetchall()
         ]
@@ -110,7 +138,7 @@ def build_messages(
         header_path = " > ".join(
             h for h in [chunk["header_1"], chunk["header_2"], chunk["header_3"]] if h
         )
-        source_label = f"[來源: {chunk['source']}"
+        source_label = f"[來源: {chunk['source']} | 類別: {chunk.get('category', 'General')}"
         if header_path:
             source_label += f" ({header_path})"
         source_label += "]"
@@ -149,7 +177,7 @@ def main():
         "--query", type=str, default=None, help="單次查詢問題（不傳入則進入互動式對話）"
     )
     parser.add_argument(
-        "--top-k", type=int, default=5, help="檢索的 chunk 數量（預設 5）"
+        "--top-k", type=int, default=8, help="檢索的 chunk 數量（預設 8）"
     )
     parser.add_argument(
         "--model",
@@ -230,10 +258,10 @@ def main():
         print(f"\n📎 檢索到 {len(chunks)} 個相關片段：")
         for i, c in enumerate(chunks):
             print(f"   {i + 1}. [{c['source']}] (相似度: {c['similarity']:.3f})")
-            # preview = c['content'].replace("\n", " ")
-            # # if len(preview) > 200:
-            # #     preview = preview[:200] + "..."
-            # print(f"      📌 內容預覽: {preview}")
+            preview = c['content'].replace("\n", " ")
+            # if len(preview) > 200:
+            #     preview = preview[:200] + "..."
+            print(f"      📌 內容預覽: {preview}")
 
         return answer
 
