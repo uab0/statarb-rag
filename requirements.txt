@@ -1,4 +1,4 @@
-# Python >= 3.10 required (developed with 3.11.x)
+# Python >= 3.10 required (developed with 3.12.6)
 --extra-index-url https://download.pytorch.org/whl/cpu
 sentence-transformers>=2.7
 langchain-text-splitters>=0.3
