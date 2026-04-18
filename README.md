@@ -244,11 +244,11 @@ python skill_builder.py --output skill.md --model gemini-2.5-flash
 
 ## 5. 資料來源聲明 (Data Sources Statement)
 
-| 來源名稱 | 類型 | 數量 | 授權 / 合規依據 |
+| 來源名稱 | 類型 | 數量 | 授權 / 合規依據 | 網址 |
 |----------|------|------|----------------|
-| Hudson & Thames — ArbitrageLab 文件 | Markdown | 34 份 | BSD 3-Clause License（開源專案文件） |
-| QuantRocket — Quant Finance Lectures | Markdown | 18 份 | Apache License 2.0（改編自 Quantopian 公開教材） |
-| arXiv 學術論文 | PDF | 2 份 | arXiv.org perpetual non-exclusive license (公開開放獲取論文) |
+| (Hudson & Thames — ArbitrageLab 文件)[https://github.com/hudson-and-thames/arbitragelab/tree/master] | Markdown | 34 份 | BSD 3-Clause License（開源專案文件） | 
+| (QuantRocket — Quant Finance Lectures)[https://github.com/quantopian/zipline] | Markdown | 18 份 | Apache License 2.0（改編自 Quantopian 公開教材） |
+| (arXiv 學術論文)[https://arxiv.org/] | PDF | 2 份 | arXiv.org perpetual non-exclusive license (公開開放獲取論文) |
 | 個人學習筆記 | TXT | 4 份 | 個人著作 |
 
 > **關於 `pymupdf4llm`**：本專案使用 `pymupdf4llm`（底層依賴 `PyMuPDF`）進行 PDF 轉 Markdown。`PyMuPDF` 採用 AGPL-3.0 授權，在學術作業場景下使用無合規問題。
