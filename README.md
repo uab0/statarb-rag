@@ -247,7 +247,8 @@ python skill_builder.py --output skill.md --model gemini-2.5-flash
 
 ## 5. 資料來源聲明 (Data Sources Statement)
 
-| 來源名稱 | 類型 | 數量 | 授權 / 合規依據 | 網址 |
+
+| 來源名稱 | 類型 | 數量 | 授權 / 合規依據 |
 |----------|------|------|----------------|
 | [Hudson & Thames — ArbitrageLab 文件](https://github.com/hudson-and-thames/arbitragelab/tree/master) | Markdown | 34 份 | BSD 3-Clause License（開源專案文件） | 
 | [QuantRocket — Quant Finance Lectures](https://github.com/quantopian/zipline) | Markdown | 18 份 | Apache License 2.0（改編自 Quantopian 公開教材） |
