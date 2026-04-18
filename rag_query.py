@@ -3,10 +3,11 @@ rag_query.py — RAG 問答 CLI 介面
 
 功能：互動式或單次問答，完整執行 RAG 流程（Embed Query → Retrieve Chunks → LLM Generate）
 設計決策：
+  - Query Expansion：使用 LLM 將問題展開為多個子查詢，提高檢索召回率
   - Lost in the Middle 緩解：最相關的 chunk 放首尾位置
   - 強制性 Prompt：限制 LLM 只依據知識庫回答，禁止捏造
   - 引用來源：要求 LLM 在回答中標註 [來源: 檔名 (標題)]
-  - Multi-turn：在記憶體中保留最近 3 輪對話歷史
+  - Multi-turn：在記憶體中保留最近 5 輪對話歷史
 """
 
 import argparse
@@ -34,7 +35,7 @@ SYSTEM_PROMPT = """你是一位統計套利與配對交易 (Pairs Trading) 的�
 TABLE_NAME = "rag_chunks"
 
 
-def retrieve(query: str, model, conn, top_k: int = 8) -> list[dict]:
+def retrieve(query: str, model, conn, top_k: int = 10) -> list[dict]:
     """
     實作 RAG 業界標準：Hybrid Search (混合檢索) 搭配 RRF (Reciprocal Rank Fusion)。
     - Dense Search：用語意向量找出前 60 名
@@ -116,6 +117,82 @@ def reorder_for_lost_in_middle(chunks: list[dict]) -> list[dict]:
 
 
 # ============================================================
+# Query Expansion — 將單一問題展開為多個子查詢
+# ============================================================
+
+QUERY_EXPANSION_PROMPT = """你是一位統計套利與配對交易領域的搜尋專家。
+你的任務是將使用者的問題展開為 2 個不同角度的子查詢，以提高檢索召回率。
+
+規則：
+1. 每個子查詢必須從不同角度切入（例如：理論定義 vs 實務應用 vs 相關概念）
+2. 只輸出子查詢，每行一個，不要編號、不要解釋
+3. 保持與原始問題同語言（若原問為中文，子查詢也用中文）
+4. 每個子查詢不超過 30 字"""
+
+
+def expand_query(query: str, completion_fn, model: str, api_key: str, api_base: str) -> list[str]:
+    """
+    使用 LLM 將單一問題展開為多個子查詢，提高檢索召回率。
+    返回：[原始問題, 子查詢 1, 子查詢 2]
+    """
+    try:
+        response = completion_fn(
+            model=model,
+            messages=[
+                {"role": "system", "content": QUERY_EXPANSION_PROMPT},
+                {"role": "user", "content": query},
+            ],
+            temperature=0.3,
+            max_tokens=100,
+            api_key=api_key,
+            api_base=api_base,
+        )
+        raw = response.choices[0].message.content.strip()
+        sub_queries = [q.strip() for q in raw.split("\n") if q.strip()]
+        # 取前 2 個子查詢，加上原始問題
+        sub_queries = sub_queries[:2]
+        print(f"   🔍 展開查詢：{sub_queries}")
+        return [query] + sub_queries
+    except Exception as e:
+        print(f"   ⚠️ Query Expansion 失敗，使用原始問題：{e}")
+        return [query]
+
+
+def retrieve_with_expansion(
+    queries: list[str], model, conn, top_k: int = 10
+) -> list[dict]:
+    """
+    對多個查詢各自執行 Hybrid Search，再用 RRF 融合所有結果。
+    實現 Multi-Query Retrieval 的核心遏輯：
+    1. 每個 query 各自檢索 top-k 結果
+    2. 以 content 去重（同一 chunk 可能被多個 query 檢索到）
+    3. 用 RRF 融合各 query 結果的排名，取最終 top-k
+    """
+    all_chunks: dict[str, dict] = {}  # key: content hash, value: chunk + ranks
+    
+    for q_idx, q in enumerate(queries):
+        results = retrieve(q, model, conn, top_k)
+        for rank, chunk in enumerate(results):
+            # 用內容前 200 字元作為去重的 key
+            key = chunk["content"][:200]
+            if key not in all_chunks:
+                all_chunks[key] = {
+                    **chunk,
+                    "rrf_scores": [],
+                }
+            # 每個 query 中的排名轉為 RRF 分數
+            all_chunks[key]["rrf_scores"].append(1.0 / (60 + rank))
+    
+    # 融合分數：加總所有 query 的 RRF score
+    for chunk_data in all_chunks.values():
+        chunk_data["similarity"] = sum(chunk_data["rrf_scores"])
+    
+    # 依融合分數排序，取 top-k
+    merged = sorted(all_chunks.values(), key=lambda x: x["similarity"], reverse=True)
+    return merged[:top_k]
+
+
+# ============================================================
 # Prompt 組裝
 # ============================================================
 
@@ -177,13 +254,19 @@ def main():
         "--query", type=str, default=None, help="單次查詢問題（不傳入則進入互動式對話）"
     )
     parser.add_argument(
-        "--top-k", type=int, default=8, help="檢索的 chunk 數量（預設 8）"
+        "--top-k", type=int, default=10, help="檢索的 chunk 數量（預設 10）"
     )
     parser.add_argument(
         "--model",
         type=str,
         default="gemini-2.5-flash",
-        help="LLM 模型名稱（預設 gemini-2.5-flash）。可用選項包含：gemini-2.5-flash, gpt-oss:20b, openai/gemma4 (注意 gemma4 需加上 openai/ 前綴)",
+        help="LLM 模型名稱（預設 gemini-2.5-flash）",
+    )
+    parser.add_argument(
+        "--no-expand",
+        action="store_true",
+        default=False,
+        help="停用 Query Expansion（預設啟用）",
     )
     args = parser.parse_args()
 
@@ -238,8 +321,14 @@ def main():
     from litellm import completion
 
     def ask(query: str, history: list[dict] | None = None) -> str:
-        """執行完整 RAG 流程：Retrieve → Reorder → Prompt → Generate"""
-        chunks = retrieve(query, embedding_model, conn, args.top_k)
+        """執行完整 RAG 流程：Query Expansion → Retrieve → Reorder → Prompt → Generate"""
+        # Query Expansion：將問題展開為多個子查詢
+        if not args.no_expand:
+            queries = expand_query(query, completion, args.model, api_key, base_url)
+            chunks = retrieve_with_expansion(queries, embedding_model, conn, args.top_k)
+        else:
+            chunks = retrieve(query, embedding_model, conn, args.top_k)
+        
         if not chunks:
             return "⚠️ 知識庫中沒有找到相關內容。"
 
@@ -257,11 +346,11 @@ def main():
         # 顯示檢索到的來源與內容預覽
         print(f"\n📎 檢索到 {len(chunks)} 個相關片段：")
         for i, c in enumerate(chunks):
-            print(f"   {i + 1}. [{c['source']}] (相似度: {c['similarity']:.3f})")
-            preview = c['content'].replace("\n", " ")
+            print(f"   {i + 1}. [{c['source']}] (分數: {c['similarity']:.4f})")
+            # preview = c['content'].replace("\n", " ")
             # if len(preview) > 200:
             #     preview = preview[:200] + "..."
-            print(f"      📌 內容預覽: {preview}")
+            # print(f"      📌 內容預覽: {preview}")
 
         return answer
 

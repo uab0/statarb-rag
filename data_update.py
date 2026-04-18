@@ -94,10 +94,11 @@ READERS = {
 # 二階段 Chunking
 # ============================================================
 
-# Chunking 參數（chunk_size=300 符合 W6 課程建議 150-300 字元的上界，
+# Chunking 參數（chunk_size=800 因考量到金融文本的概念連貫性和實作程式碼
+# 雖不符合 W6 課程建議 150-300 字元，但能使語意連貫
 # 且不超過 paraphrase-multilingual-MiniLM-L12-v2 的 max_seq_length）
-CHUNK_SIZE = 400
-CHUNK_OVERLAP = 80
+CHUNK_SIZE = 800
+CHUNK_OVERLAP = 160
 
 
 def chunk_text(text: str) -> list[dict]:
