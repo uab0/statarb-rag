@@ -259,8 +259,8 @@ def main():
     parser.add_argument(
         "--model",
         type=str,
-        default="gemini-2.5-flash",
-        help="LLM 模型名稱（預設 gemini-2.5-flash）",
+        default="openai/gemini-2.5-flash",
+        help="LLM 模型名稱（預設 openai/gemini-2.5-flash）。需加 openai/ 前綴以透過課程 LiteLLM proxy 路由",
     )
     parser.add_argument(
         "--no-expand",

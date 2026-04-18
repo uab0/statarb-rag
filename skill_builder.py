@@ -408,8 +408,8 @@ def main():
         help="輸出的 Markdown 檔名 (預設: skill.md)"
     )
     parser.add_argument(
-        "--model", type=str, default="gemini-2.5-flash",
-        help="語言模型名稱 (預設: gemini-2.5-flash)"
+        "--model", type=str, default="openai/gemini-2.5-flash",
+        help="語言模型名稱 (預設: openai/gemini-2.5-flash)。需加 openai/ 前綴以透過 LiteLLM proxy 路由"
     )
     parser.add_argument(
         "--top-k", type=int, default=10,

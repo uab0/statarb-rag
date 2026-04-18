@@ -240,7 +240,7 @@ python rag_query.py --query "什麼是共整合？它在配對交易中如何使
 python rag_query.py
 
 # 12. 生成 Agent Skill 文件
-python skill_builder.py --output skill.md --model gemini-2.5-flash
+python skill_builder.py --output skill.md --model openai/gemini-2.5-flash
 ```
 
 ---
