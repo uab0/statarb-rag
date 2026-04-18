@@ -31,18 +31,21 @@
 ## 2. 系統架構
 
 ```mermaid
-graph LR
-    A["data/raw/<br/>(.md .pdf .txt)"] --> B["data_update.py<br/>清理 + Chunking"]
-    B --> C["Embedding Model<br/>sentence-transformers"]
-    C --> D[("pgvector<br/>(Docker)")]
-    D --> E["rag_query.py<br/>Hybrid Search + RRF"]
-    E --> F["LiteLLM<br/>統一 LLM 介面"]
-    F --> G["skill_builder.py<br/>知識萃取 Agent"]
-    G --> H["skill.md<br/>Agent Skill 文件"]
+flowchart LR
+    %% 極簡樣式：僅此一行，全域套用深灰底+白字，解決深淺色模式的對比度問題
+    classDef default fill:#334155,stroke:#94A3B8,stroke-width:2px,color:#fff,rx:4px,ry:4px
 
-    style D fill:#dbeafe,stroke:#3b82f6
-    style H fill:#dcfce7,stroke:#16a34a
-    style F fill:#fef9c3,stroke:#ca8a04
+    subgraph P1 [1. 資料管線]
+        A["data/raw/<br/>(.md .pdf)"] --> B["data_update.py<br/>(清理+Chunk)"] --> C["Embedding<br/>Model"]
+    end
+
+    subgraph P2 [2. 檢索核心]
+        C --> D[("pgvector<br/>(Docker)")] --> E["rag_query.py<br/>(Hybrid Search)"]
+    end
+
+    subgraph P3 [3. 應用產出]
+        E --> F{"LiteLLM<br/>(統一介面)"} --> G["skill_builder.py<br/>(知識萃取)"] --> H[["skill.md<br/>(技能文件)"]]
+    end
 ```
 
 ### 資料流程
@@ -246,9 +249,9 @@ python skill_builder.py --output skill.md --model gemini-2.5-flash
 
 | 來源名稱 | 類型 | 數量 | 授權 / 合規依據 | 網址 |
 |----------|------|------|----------------|
-| (Hudson & Thames — ArbitrageLab 文件)[https://github.com/hudson-and-thames/arbitragelab/tree/master] | Markdown | 34 份 | BSD 3-Clause License（開源專案文件） | 
-| (QuantRocket — Quant Finance Lectures)[https://github.com/quantopian/zipline] | Markdown | 18 份 | Apache License 2.0（改編自 Quantopian 公開教材） |
-| (arXiv 學術論文)[https://arxiv.org/] | PDF | 2 份 | arXiv.org perpetual non-exclusive license (公開開放獲取論文) |
+| [Hudson & Thames — ArbitrageLab 文件](https://github.com/hudson-and-thames/arbitragelab/tree/master) | Markdown | 34 份 | BSD 3-Clause License（開源專案文件） | 
+| [QuantRocket — Quant Finance Lectures](https://github.com/quantopian/zipline) | Markdown | 18 份 | Apache License 2.0（改編自 Quantopian 公開教材） |
+| [arXiv 學術論文](https://arxiv.org/) | PDF | 2 份 | arXiv.org perpetual non-exclusive license (公開開放獲取論文) |
 | 個人學習筆記 | TXT | 4 份 | 個人著作 |
 
 > **關於 `pymupdf4llm`**：本專案使用 `pymupdf4llm`（底層依賴 `PyMuPDF`）進行 PDF 轉 Markdown。`PyMuPDF` 採用 AGPL-3.0 授權，在學術作業場景下使用無合規問題。

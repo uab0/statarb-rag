@@ -327,7 +327,7 @@ def generate_chunk_3(full_context: str, model_name: str, source_file_list: str) 
 
 ## Source References
 (以下是本知識庫的完整檔案清單。請根據知識精華中出現的內容，
- 為每個檔案補上 1 句「主要涵蓋內容」描述。
+ 為每個檔案補上 1 句話，描述主要涵蓋內容。
  若某檔案在精華中未被直接引用，仍請根據檔名推測其涵蓋主題並簡述。
  所有檔案都必須列出，不可遺漏。
  對於 arXiv 論文（arxiv_ 開頭的 PDF），請從檔名中的數字推導發表日期並標註，

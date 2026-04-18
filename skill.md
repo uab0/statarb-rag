@@ -32,7 +32,7 @@
 *   **Optimal Transport Metrics (最佳傳輸度量)**：將最佳傳輸理論（如地球移動距離）應用於衡量金融時間序列之間的依賴性，提供一種更穩健、幾何化的方法來分析分佈差異和依賴結構 [來源: HnT_optimal_transport.md]。
 *   **Neural Network Spread Modeling (神經網路價差建模)**：探索使用深度學習模型（如神經網路）來建模資產價差的動態行為，以期捕捉更複雜的非線性關係和預測均值回歸模式 [來源: HnT_neural_networks.md]。
 *   **Regime-Switching Models (狀態轉換模型)**：開發能夠識別和適應不同市場狀態（例如高波動或低波動體制）的模型，以動態調整策略參數和交易決策，提高策略在多變市場環境下的穩健性 [來源: HnT_regime_switching_arbitrage_rule.md, mynote_risk_management.txt]。
-*   **Dynamic Parameter Estimation (動態參數估計)**：採用如Kalman Filter等動態貝葉斯方法，實時估計價差的均值和標準差，使交易訊號更具適應性，並能及早預警結構性斷裂 [來源: mynote_risk_management.txt]。
+*   **Dynamic Parameter Estimation (動態參數估計)**：採用如Kalman Filter等動態貝氏方法，實時估計價差的均值和標準差，使交易訊號更具適應性，並能及早預警結構性斷裂 [來源: mynote_risk_management.txt]。
 
 ## Key Entities
 *   **學術論文與作者**:
@@ -68,7 +68,7 @@
 4.  **訊號生成**:
     *   交易訊號基於價差偏離其長期均值的程度，當價差的價格偏差低於估計標準差的倍數（例如 `k` 倍標準差）時觸發交易 [來源: arxiv_2403_12180.pdf]。
 5.  **Trading Period 進出場規則**:
-    *   當價差偏離均值超過預設門檻時（例如 `Xt − x < −k · s`）啟動多頭頭寸，並在價差回歸至均值上方（例如 `Xt − x > k · s`）時平倉 [來源: arxiv_2403_12180.pdf]。最佳門檻的選擇旨在最大化每單位時間的預期收益或 Sharpe Ratio [來源: HnT_ou_optimal_threshold_zeng.md, HnT_ou_optimal_threshold_bertram.md]。
+    *   當價差偏離均值超過預設門檻時（例如 `Xt − x < −k · s`）啟動多頭部位，並在價差回歸至均值上方（例如 `Xt − x > k · s`）時平倉 [來源: arxiv_2403_12180.pdf]。最佳門檻的選擇旨在最大化每單位時間的預期收益或 Sharpe Ratio [來源: HnT_ou_optimal_threshold_zeng.md, HnT_ou_optimal_threshold_bertram.md]。
 6.  **風險控管**:
     *   透過 Kalman Filter 或 Hidden Markov Model (HMM) 即時監控價差的均值回歸動態，以預警均值回歸假設失效或結構性斷裂 [來源: mynote_risk_management.txt]。同時，需防範回測偏誤（如前視偏誤、倖存者偏誤）並考量交易成本與滑價對利潤的侵蝕 [來源: mynote_risk_management.txt, mynote_GGR_pairs_trading.txt]。
 
@@ -93,7 +93,7 @@
     *   A2: Copula 是一種函數，其核心理論定義是能夠將多變量分佈函數與其單變量邊際分佈函數耦合起來 [來源: HnT_optimal_transport.md]。其數學意義在於能夠完整地編碼隨機變數之間的依賴關係，並將依賴性與分佈分開，而不會丟失任何資訊，這使其能夠捕捉比傳統 Gaussian copula 更複雜、非線性的依賴模式 [來源: HnT_codependence_marti.md, HnT_optimal_transport.md]。
 
 *   Q3: **實務操作** — 在配對交易策略中，如何基於價差的偏離程度設定實務上的進出場門檻？請說明常見的觸發機制與參數考量。
-    *   A3: 實務上，進出場門檻通常基於價差偏離其長期均值的標準差倍數來設定 [來源: arxiv_2403_12180.pdf]。常見的觸發機制是當價差 $X_t$ 偏離其樣本均值 $\bar{x}$ 超過 $k$ 倍的樣本標準差 $s$ 時觸發交易。例如，當 $X_t - \bar{x} < −k \cdot s$ 時買入開倉，當 $X_t - \bar{x} > k \cdot s$ 時平倉多頭頭寸 [來源: arxiv_2403_12180.pdf]。實驗中 $k$ 值常設為 1 [來源: arxiv_2403_12180.pdf]。最佳門檻的選擇旨在最大化每單位時間的預期收益或 Sharpe Ratio，需權衡交易頻率與單筆利潤 [來源: HnT_ou_optimal_threshold_zeng.md, HnT_ou_optimal_threshold_bertram.md]。
+    *   A3: 實務上，進出場門檻通常基於價差偏離其長期均值的標準差倍數來設定 [來源: arxiv_2403_12180.pdf]。常見的觸發機制是當價差 $X_t$ 偏離其樣本均值 $\bar{x}$ 超過 $k$ 倍的樣本標準差 $s$ 時觸發交易。例如，當 $X_t - \bar{x} < −k \cdot s$ 時買入開倉，當 $X_t - \bar{x} > k \cdot s$ 時平倉多頭部位 [來源: arxiv_2403_12180.pdf]。實驗中 $k$ 值常設為 1 [來源: arxiv_2403_12180.pdf]。最佳門檻的選擇旨在最大化每單位時間的預期收益或 Sharpe Ratio，需權衡交易頻率與單筆利潤 [來源: HnT_ou_optimal_threshold_zeng.md, HnT_ou_optimal_threshold_bertram.md]。
 
 *   Q4: **風險控管** — 配對交易策略最主要的崩壞模式為何？有哪些進階的風險控管機制可以應對這些風險？
     *   A4: 配對交易最主要的崩壞模式是「均值回歸假設失效」與「結構性斷裂」 [來源: mynote_risk_management.txt, mynote_GGR_pairs_trading.txt]。當資產對的長期均衡關係因公司併購、產業變革等結構性因素永久破裂時，價差將不會收斂，導致無限制虧損 [來源: mynote_risk_management.txt]。進階的風險控管機制包括：
@@ -107,65 +107,65 @@
 ## Source References
 
 ### PDF 論文 (2 份)
-  - `arxiv_2403_12180.pdf` (2024-03): 主要涵蓋內容：探討基於價差偏差的交易訊號生成與進出場策略，並將價差建模為高斯馬可夫鏈均值回歸過程。
-  - `arxiv_2412_12458.pdf` (2024-12): 主要涵蓋內容：闡述共整合檢定在配對交易中的應用，以及 Ornstein-Uhlenbeck 過程在價差建模中的角色。
+  - `arxiv_2403_12180.pdf` (2024-03):探討基於價差偏差的交易訊號生成與進出場策略，並將價差建模為高斯馬可夫鏈均值回歸過程。
+  - `arxiv_2412_12458.pdf` (2024-12):闡述共整合檢定在配對交易中的應用，以及 Ornstein-Uhlenbeck 過程在價差建模中的角色。
 
 ### Markdown 文件 (52 份)
-  - `HnT_basic_copula.md`: 主要涵蓋內容：介紹 Copula 的基本概念及其在建模依賴關係中的應用。
-  - `HnT_cir_model.md`: 主要涵蓋內容：描述 Cox-Ingersoll-Ross (CIR) 模型，一種常見的利率模型。
-  - `HnT_codependence_marti.md`: 主要涵蓋內容：探討基於 Copula 的依賴性度量，強調其捕捉隨機變數間複雜依賴關係的能力。
-  - `HnT_codependence_matrix.md`: 主要涵蓋內容：討論如何構建和分析資產之間的共依賴矩陣。
-  - `HnT_cointegration_spread_selection.md`: 主要涵蓋內容：介紹共整合方法在配對交易中篩選資產對和構建價差的應用。
-  - `HnT_cointegration_tests.md`: 主要涵蓋內容：詳細說明各種共整合檢定方法及其在時間序列分析中的用途。
-  - `HnT_correlation_based_metrics.md`: 主要涵蓋內容：探討基於相關性的指標在資產配對和策略評估中的應用。
-  - `HnT_distance_approach.md`: 主要涵蓋內容：闡述距離法在配對交易形成期中篩選資產配對的原理與實施步驟。
-  - `HnT_filters.md`: 主要涵蓋內容：討論在交易策略中應用濾波器以改善訊號質量和管理交易執行問題。
-  - `HnT_h_strategy.md`: 主要涵蓋內容：介紹一種特定的 H 策略，可能涉及基於某些指標的交易規則。
-  - `HnT_half_life.md`: 主要涵蓋內容：定義均值回歸過程的半衰期，並說明其在 Ornstein-Uhlenbeck 過程假設下的計算方法。
-  - `HnT_heat_potentials.md`: 主要涵蓋內容：探討熱勢能概念在金融時間序列分析或模型中的潛在應用。
-  - `HnT_hedge_ratios.md`: 主要涵蓋內容：討論對沖比率的理論基礎、估計方法及其在風險管理中的重要性。
-  - `HnT_information_theory_metrics.md`: 主要涵蓋內容：介紹基於資訊理論的指標，用於衡量金融數據的依賴性和複雜性。
-  - `HnT_introduction.md`: 主要涵蓋內容：提供對某個主題或框架的入門介紹。
-  - `HnT_minimum_profit.md`: 主要涵蓋內容：探討在配對交易策略中設定最小利潤門檻以確保交易盈利性。
-  - `HnT_minimum_profit_simulation.md`: 主要涵蓋內容：模擬最小利潤策略的表現，以評估其在不同市場條件下的有效性。
-  - `HnT_mispricing_index_strategy.md`: 主要涵蓋內容：介紹一種基於錯誤定價指數的交易策略，並討論其敏感性和穩定性挑戰。
-  - `HnT_ml_based_pairs_selection.md`: 主要涵蓋內容：闡述基於機器學習的配對選擇方法，旨在透過數據驅動的方式識別交易機會。
-  - `HnT_multi_coint.md`: 主要涵蓋內容：探討多變量共整合的概念及其在多資產組合中的應用。
-  - `HnT_multivariate_cointegration.md`: 主要涵蓋內容：詳細介紹多變量共整合的理論與實踐，包括檢定方法。
-  - `HnT_neural_networks.md`: 主要涵蓋內容：介紹神經網路在金融數據建模和預測中的應用。
-  - `HnT_optimal_transport.md`: 主要涵蓋內容：深入探討最佳傳輸理論，特別是其與 Copula 結合在衡量金融時間序列依賴性上的應用。
-  - `HnT_ou_model.md`: 主要涵蓋內容：詳細介紹 Ornstein-Uhlenbeck (OU) 模型，包括其模擬方法和參數估計。
-  - `HnT_ou_optimal_threshold_bertram.md`: 主要涵蓋內容：探討如何為 Ornstein-Uhlenbeck 過程設定最佳交易門檻，以最大化預期收益或 Sharpe Ratio。
-  - `HnT_ou_optimal_threshold_zeng.md`: 主要涵蓋內容：研究基於 Ornstein-Uhlenbeck 模型的最佳交易門檻選擇問題，旨在最大化每單位時間的預期收益。
-  - `HnT_pearson_approach.md`: 主要涵蓋內容：介紹基於皮爾遜相關性的方法在配對交易中的應用。
-  - `HnT_quantile_time_series_strategy.md`: 主要涵蓋內容：探討基於分位數時間序列分析的交易策略。
-  - `HnT_regime_switching_arbitrage_rule.md`: 主要涵蓋內容：介紹一種基於狀態轉換模型的套利規則。
-  - `HnT_sparse_mr_portfolio.md`: 主要涵蓋內容：討論如何構建稀疏均值回歸投資組合。
-  - `HnT_spread_modeling.md`: 主要涵蓋內容：探討金融資產價差的建模技術。
-  - `HnT_threshold_ar.md`: 主要涵蓋內容：介紹門檻自迴歸 (Threshold AR) 模型，並引用共整合相關研究。
-  - `HnT_xou_model.md`: 主要涵蓋內容：介紹擴展 Ornstein-Uhlenbeck (XOU) 模型。
-  - `HnT_z_score.md`: 主要涵蓋內容：解釋 Z-score 的計算與應用，常用於衡量數據點偏離均值的標準差倍數。
-  - `QR_Lecture07-Variance.md`: 主要涵蓋內容：介紹統計學中變異數 (Variance) 的概念與計算。
-  - `QR_Lecture08-Statistical-Moments.md`: 主要涵蓋內容：探討統計矩 (Statistical Moments) 的定義與應用，如均值、變異數、偏度和峰度。
-  - `QR_Lecture09-Linear-Correlation-Analysis.md`: 主要涵蓋內容：介紹線性相關分析的方法與解釋。
-  - `QR_Lecture10-Instability-of-Estimates.md`: 主要涵蓋內容：討論統計估計量的不穩定性問題。
-  - `QR_Lecture12-Linear-Regression.md`: 主要涵蓋內容：介紹線性迴歸模型的基本原理與應用。
-  - `QR_Lecture14-Regression-Model-Instability.md`: 主要涵蓋內容：探討迴歸模型在不同數據集或時間段上的不穩定性。
-  - `QR_Lecture18-Residual-Analysis.md`: 主要涵蓋內容：闡述迴歸分析中殘差分析的重要性與方法。
-  - `QR_Lecture20-Hypothesis-Testing.md`: 主要涵蓋內容：介紹假設檢定 (Hypothesis Testing) 的基本概念與步驟。
-  - `QR_Lecture23-p-Hacking-and-Multiple-Comparisons-Bias.md`: 主要涵蓋內容：深入探討 p-hacking 和多重比較偏誤的風險及其在量化研究中的影響。
-  - `QR_Lecture27-Introduction-to-Volume-Slippage-and-Liquidity.md`: 主要涵蓋內容：介紹交易量、滑價和流動性對交易執行的影響。
-  - `QR_Lecture28-Market-Impact-Models.md`: 主要涵蓋內容：探討市場衝擊模型，用於評估大額交易對價格的影響。
-  - `QR_Lecture37-Long-Short-Equity.md`: 主要涵蓋內容：介紹多空股票策略的原理與實施。
-  - `QR_Lecture40-VaR-and-CVaR.md`: 主要涵蓋內容：介紹風險值 (VaR) 和條件風險值 (CVaR) 作為風險度量指標。
-  - `QR_Lecture41-Integration-Cointegration-and-Stationarity.md`: 主要涵蓋內容：闡述整合、共整合與平穩性在時間序列分析中的概念與重要性。
-  - `QR_Lecture42-Introduction-to-Pairs-Trading.md`: 主要涵蓋內容：提供配對交易策略的入門介紹。
-  - `QR_Lecture43-Autocorrelation-and-AR-Models.md`: 主要涵蓋內容：介紹自相關性 (Autocorrelation) 和自迴歸 (AR) 模型。
-  - `QR_Lecture44-ARCH-GARCH-and-GMM.md`: 主要涵蓋內容：介紹 ARCH、GARCH 模型和廣義矩量法 (GMM) 在波動率建模中的應用。
-  - `QR_Lecture45-Kalman-Filters.md`: 主要涵蓋內容：介紹卡爾曼濾波器 (Kalman Filters) 的原理與應用。
+  - `HnT_basic_copula.md`:介紹 Copula 的基本概念及其在建模依賴關係中的應用。
+  - `HnT_cir_model.md`:描述 Cox-Ingersoll-Ross (CIR) 模型，一種常見的利率模型。
+  - `HnT_codependence_marti.md`:探討基於 Copula 的依賴性度量，強調其捕捉隨機變數間複雜依賴關係的能力。
+  - `HnT_codependence_matrix.md`:討論如何構建和分析資產之間的共依賴矩陣。
+  - `HnT_cointegration_spread_selection.md`:介紹共整合方法在配對交易中篩選資產對和構建價差的應用。
+  - `HnT_cointegration_tests.md`:詳細說明各種共整合檢定方法及其在時間序列分析中的用途。
+  - `HnT_correlation_based_metrics.md`:探討基於相關性的指標在資產配對和策略評估中的應用。
+  - `HnT_distance_approach.md`:闡述距離法在配對交易形成期中篩選資產配對的原理與實施步驟。
+  - `HnT_filters.md`:討論在交易策略中應用濾波器以改善訊號質量和管理交易執行問題。
+  - `HnT_h_strategy.md`:介紹一種特定的 H 策略，可能涉及基於某些指標的交易規則。
+  - `HnT_half_life.md`:定義均值回歸過程的半衰期，並說明其在 Ornstein-Uhlenbeck 過程假設下的計算方法。
+  - `HnT_heat_potentials.md`:探討熱勢能概念在金融時間序列分析或模型中的潛在應用。
+  - `HnT_hedge_ratios.md`:討論對沖比率的理論基礎、估計方法及其在風險管理中的重要性。
+  - `HnT_information_theory_metrics.md`:介紹基於資訊理論的指標，用於衡量金融數據的依賴性和複雜性。
+  - `HnT_introduction.md`:提供對某個主題或框架的入門介紹。
+  - `HnT_minimum_profit.md`:探討在配對交易策略中設定最小利潤門檻以確保交易盈利性。
+  - `HnT_minimum_profit_simulation.md`:模擬最小利潤策略的表現，以評估其在不同市場條件下的有效性。
+  - `HnT_mispricing_index_strategy.md`:介紹一種基於錯誤定價指數的交易策略，並討論其敏感性和穩定性挑戰。
+  - `HnT_ml_based_pairs_selection.md`:闡述基於機器學習的配對選擇方法，旨在透過數據驅動的方式識別交易機會。
+  - `HnT_multi_coint.md`:探討多變量共整合的概念及其在多資產組合中的應用。
+  - `HnT_multivariate_cointegration.md`:詳細介紹多變量共整合的理論與實踐，包括檢定方法。
+  - `HnT_neural_networks.md`:介紹神經網路在金融數據建模和預測中的應用。
+  - `HnT_optimal_transport.md`:深入探討最佳傳輸理論，特別是其與 Copula 結合在衡量金融時間序列依賴性上的應用。
+  - `HnT_ou_model.md`:詳細介紹 Ornstein-Uhlenbeck (OU) 模型，包括其模擬方法和參數估計。
+  - `HnT_ou_optimal_threshold_bertram.md`:探討如何為 Ornstein-Uhlenbeck 過程設定最佳交易門檻，以最大化預期收益或 Sharpe Ratio。
+  - `HnT_ou_optimal_threshold_zeng.md`:研究基於 Ornstein-Uhlenbeck 模型的最佳交易門檻選擇問題，旨在最大化每單位時間的預期收益。
+  - `HnT_pearson_approach.md`:介紹基於皮爾遜相關性的方法在配對交易中的應用。
+  - `HnT_quantile_time_series_strategy.md`:探討基於分位數時間序列分析的交易策略。
+  - `HnT_regime_switching_arbitrage_rule.md`:介紹一種基於狀態轉換模型的套利規則。
+  - `HnT_sparse_mr_portfolio.md`:討論如何構建稀疏均值回歸投資組合。
+  - `HnT_spread_modeling.md`:探討金融資產價差的建模技術。
+  - `HnT_threshold_ar.md`:介紹門檻自迴歸 (Threshold AR) 模型，並引用共整合相關研究。
+  - `HnT_xou_model.md`:介紹擴展 Ornstein-Uhlenbeck (XOU) 模型。
+  - `HnT_z_score.md`:解釋 Z-score 的計算與應用，常用於衡量數據點偏離均值的標準差倍數。
+  - `QR_Lecture07-Variance.md`:介紹統計學中變異數 (Variance) 的概念與計算。
+  - `QR_Lecture08-Statistical-Moments.md`:探討統計矩 (Statistical Moments) 的定義與應用，如均值、變異數、偏度和峰度。
+  - `QR_Lecture09-Linear-Correlation-Analysis.md`:介紹線性相關分析的方法與解釋。
+  - `QR_Lecture10-Instability-of-Estimates.md`:討論統計估計量的不穩定性問題。
+  - `QR_Lecture12-Linear-Regression.md`:介紹線性迴歸模型的基本原理與應用。
+  - `QR_Lecture14-Regression-Model-Instability.md`:探討迴歸模型在不同數據集或時間段上的不穩定性。
+  - `QR_Lecture18-Residual-Analysis.md`:闡述迴歸分析中殘差分析的重要性與方法。
+  - `QR_Lecture20-Hypothesis-Testing.md`:介紹假設檢定 (Hypothesis Testing) 的基本概念與步驟。
+  - `QR_Lecture23-p-Hacking-and-Multiple-Comparisons-Bias.md`:深入探討 p-hacking 和多重比較偏誤的風險及其在量化研究中的影響。
+  - `QR_Lecture27-Introduction-to-Volume-Slippage-and-Liquidity.md`:介紹交易量、滑價和流動性對交易執行的影響。
+  - `QR_Lecture28-Market-Impact-Models.md`:探討市場衝擊模型，用於評估大額交易對價格的影響。
+  - `QR_Lecture37-Long-Short-Equity.md`:介紹多空股票策略的原理與實施。
+  - `QR_Lecture40-VaR-and-CVaR.md`:介紹風險值 (VaR) 和條件風險值 (CVaR) 作為風險度量指標。
+  - `QR_Lecture41-Integration-Cointegration-and-Stationarity.md`:闡述整合、共整合與平穩性在時間序列分析中的概念與重要性。
+  - `QR_Lecture42-Introduction-to-Pairs-Trading.md`:提供配對交易策略的入門介紹。
+  - `QR_Lecture43-Autocorrelation-and-AR-Models.md`:介紹自相關性 (Autocorrelation) 和自迴歸 (AR) 模型。
+  - `QR_Lecture44-ARCH-GARCH-and-GMM.md`:介紹 ARCH、GARCH 模型和廣義矩量法 (GMM) 在波動率建模中的應用。
+  - `QR_Lecture45-Kalman-Filters.md`:介紹卡爾曼濾波器 (Kalman Filters) 的原理與應用。
 
 ### 個人筆記 (TXT) (4 份)
-  - `mynote_GGR_pairs_trading.txt`: 主要涵蓋內容：總結 GGR (Gatev, Goetzmann, Rouwenhorst) 配對交易策略的關鍵點、風險與市場演變。
-  - `mynote_parameter_tuning.txt`: 主要涵蓋內容：探討量化策略中參數調優的重要性與相關文獻。
-  - `mynote_performance_metrics.txt`: 主要涵蓋內容：介紹量化策略的績效評估指標，包括風險調整後回報和回撤分析。
-  - `mynote_risk_management.txt`: 主要涵蓋內容：詳細闡述量化交易策略（特別是統計套利）的風險因子與應對措施。
+  - `mynote_GGR_pairs_trading.txt`:總結 GGR (Gatev, Goetzmann, Rouwenhorst) 配對交易策略的關鍵點、風險與市場演變。
+  - `mynote_parameter_tuning.txt`:探討量化策略中參數調優的重要性與相關文獻。
+  - `mynote_performance_metrics.txt`:介紹量化策略的績效評估指標，包括風險調整後回報和回撤分析。
+  - `mynote_risk_management.txt`:詳細闡述量化交易策略（特別是統計套利）的風險因子與應對措施。
